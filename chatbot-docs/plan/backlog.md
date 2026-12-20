@@ -37,7 +37,7 @@ kế hoạch test) trước khi code.
 | CF-21 | XAUTOCLAIM định kỳ + dead-letter (`ingestion:dead`) sau 3 lần | K | M1 | P1 | S | done |
 | CF-22 | Storage S3-compatible (R2/MinIO/S3) — `STORAGE_TYPE=s3` (đã chạy thử với MinIO) | P I | M1 | P2 | S | done |
 | CF-23 | Re-embed KB khi đổi model (collection mới → swap nguyên tử, dọn collection cũ; chặn sửa nội dung khi đang chạy; huỷ/thử lại) | P K W | M2 | P2 | L | done |
-| CF-24 | Metadata tài liệu + filter khi truy vấn — P, K xong (`DocumentMetadataIntegrationTest`, `test_document_filter.py`; 2026-12-20 sửa filter thiếu ở nhánh sparse); còn UI W (sửa metadata, badge, mục lọc ở form trợ lý) | P K W | M3 | P2 | M | doing |
+| CF-24 | Metadata tài liệu + filter khi truy vấn — `DocumentMetadataIntegrationTest`, `test_document_filter.py`, `lib/metadata.test.ts`; UI: cột "Phân loại" + lọc ở trang kho, mục "Lọc tài liệu" ở form trợ lý (2026-12-20) | P K W | M3 | P2 | M | done |
 | CF-25 | Docling/OCR + table-aware retrieval | K | M3 | P2 | L | todo |
 | CF-26 | Connector: URL/sitemap, Google Drive, Notion | P K | M4 | P3 | L | todo |
 | CF-27 | Dựng lại Qdrant: "lập chỉ mục lại cả kho/toàn bộ" qua platform-api (chunks không lưu vector → phải embed lại bằng key của platform) | P K W | M1 | P2 | S | done |
@@ -72,7 +72,7 @@ kế hoạch test) trước khi code.
 | Mã | Task | Repo | M | P | E | Status |
 |---|---|---|---|---|---|---|
 | CF-50 | OpenTelemetry + log JSON có trace_id — đã kiểm chứng với Jaeger (`compose.observability.yaml`) | P K | M1 | P2 | M | done |
-| CF-51 | CI GitHub Actions cho 3 service + build/push image + E2E compose — workflow đã chuyển lên `.github/workflows/` ở gốc (ADR-0009), chờ chạy lần đầu trên GitHub | P K W I | M1 | P1 | M | doing |
+| CF-51 | CI GitHub Actions cho 3 service + build/push image + E2E compose — `.github/workflows/` ở gốc (ADR-0009); lần đầu xanh 2026-12-20 (PR #1), image `sha-aece84f` của 3 service đã lên GHCR | P K W I | M1 | P1 | M | done |
 | CF-52 | Renovate (một `renovate.json` ở gốc monorepo, ADR-0009; cần cài Renovate GitHub App) | P K W I | M1 | P3 | S | done |
 | CF-53 | Helm chart / Kubernetes | I | M5 | P3 | L | todo |
 | CF-54 | Backup/restore Postgres + tệp + Qdrant (`scripts/backup.sh`, `restore.sh`) — đã diễn tập khôi phục 2026-12-05 | I | M1 | P1 | S | done |

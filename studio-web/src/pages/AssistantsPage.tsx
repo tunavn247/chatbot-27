@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bot, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Bot, Filter, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import { DocumentFilterFields } from '@/components/knowledge/DocumentFilterFields'
 import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, PageHeader, Select, Spinner, Textarea } from '@/components/ui'
 import { confirmAction } from '@/lib/confirm'
 import { assistantApi } from '@/lib/api/endpoints'
-import type { AnswerMode, Assistant, AssistantInput } from '@/lib/api/types'
+import type { AnswerMode, Assistant, AssistantInput, DocumentFilter } from '@/lib/api/types'
+import { describeFilter, EMPTY_FILTER, isFilterActive } from '@/lib/metadata'
 import { queryKeys, useAssistants, useCatalog, useConnections, useKnowledgeBases } from '@/lib/queries'
 
 const DEFAULT_PROMPT =
@@ -51,6 +53,11 @@ export function AssistantsPage() {
                   </Badge>
                   {a.rerankModel && <Badge>rerank: {a.rerankModel}</Badge>}
                   {a.backupChatModel && <Badge>dự phòng: {a.backupChatModel}</Badge>}
+                  {describeFilter(a.documentFilter) && (
+                    <Badge tone="yellow">
+                      <Filter className="size-3" aria-hidden /> {describeFilter(a.documentFilter)}
+                    </Badge>
+                  )}
                 </div>
                 <p className="mt-1 truncate text-xs text-slate-500">
                   {a.knowledgeBaseIds.length ? a.knowledgeBaseIds.map(kbName).join(', ') : 'Chưa gắn kho tài liệu'}
@@ -104,6 +111,8 @@ function AssistantForm({ assistant, onClose }: { assistant: Assistant | null; on
     backupConnectionId: assistant?.backupConnectionId ?? '',
     backupChatModel: assistant?.backupChatModel ?? '',
   })
+  // CF-24: PUT ghi đè — luôn gửi bộ lọc hiện tại (null = bỏ lọc) để sửa trợ lý không xoá mất bộ lọc.
+  const [documentFilter, setDocumentFilter] = useState<DocumentFilter>(assistant?.documentFilter ?? EMPTY_FILTER)
 
   const chatConnectionId = form.chatConnectionId || firstChat?.id || ''
   const chatConnection = connections.data?.find((c) => c.id === chatConnectionId)
@@ -145,6 +154,7 @@ function AssistantForm({ assistant, onClose }: { assistant: Assistant | null; on
       rerankModel: form.rerankConnectionId ? form.rerankModel || rerankPreset?.rerankModels[0] || null : null,
       backupConnectionId: form.backupConnectionId || null,
       backupChatModel: form.backupConnectionId ? backupChatModel || null : null,
+      documentFilter: isFilterActive(documentFilter) ? documentFilter : null,
     })
   }
 
@@ -267,6 +277,7 @@ function AssistantForm({ assistant, onClose }: { assistant: Assistant | null; on
               </div>
             )}
           </fieldset>
+          <DocumentFilterFields value={documentFilter} onChange={setDocumentFilter} knowledgeBaseIds={form.knowledgeBaseIds} />
           <details className="text-sm sm:col-span-2">
             <summary className="cursor-pointer text-slate-600">Truy xuất nâng cao</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">

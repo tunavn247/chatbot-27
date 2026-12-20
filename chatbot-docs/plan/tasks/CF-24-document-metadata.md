@@ -99,7 +99,7 @@ Chat có thể dùng metadata cũ vài giây sau khi sửa (eventual consistency
 
 ## Tiêu chí chấp nhận
 
-Đối chiếu 2026-12-20 (`./mvnw verify`, `pytest`, eval mock): platform-api + knowledge-engine đạt; UI studio-web chưa có.
+Đối chiếu 2026-12-20 (`./mvnw verify`, `pytest`, eval mock, chạy thử UI trên stack compose với provider Mock): đạt hết.
 
 - [x] OWNER/ADMIN đặt/sửa/xoá metadata (khi tải lên và sau đó); MEMBER 403; workspace khác 404; dữ liệu sai → 400 có mã.
 - [x] Ingestion spec mang metadata; READY với version cũ ⇒ có job đồng bộ.
@@ -109,7 +109,8 @@ Chat có thể dùng metadata cũ vài giây sau khi sửa (eventual consistency
 - [x] Engine áp bộ lọc cho dense, sparse, nạp chunk và neighbor expansion; không lọc ⇒ không đổi truy vấn.
   (2026-12-20: retriever truyền `None` cho nhánh sparse — test retriever đỏ — đã sửa.)
 - [x] Eval mock trước/sau không đổi (2026-12-20: bằng baseline `quy-che-noi-bo-mock.json`, 0pp mọi nhóm).
-- [ ] UI sửa metadata, hiển thị badge, lọc danh sách; form trợ lý có mục lọc.
+- [x] UI sửa metadata, hiển thị badge, lọc danh sách; form trợ lý có mục lọc. (Form tải lên chưa có ô metadata — API nhận
+  được, UI gắn sau khi tải; chưa cần cho tiêu chí.)
 
 ## Kế hoạch test
 

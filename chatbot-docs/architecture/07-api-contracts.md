@@ -40,14 +40,16 @@ Quy ước chung:
 | PUT | `/knowledge-bases/{id}/embedding` | CF-23 (FR-25) `{embeddingConnectionId, embeddingModel, embeddingDimensions(1–16384)}` → `KnowledgeBase`. **200** = chuyển ngay (kho chưa có tài liệu READY, hoặc chỉ đổi kết nối với cùng model + số chiều); **202** = bắt đầu nhúng lại (`reembed.status = RUNNING`), kho **vẫn dùng embedding cũ** (chat không gián đoạn) tới khi engine xong rồi hoán đổi nguyên tử. 400 `embedding_unchanged` / `embedding_not_supported` (Anthropic) / `validation_failed`; 404 kho hoặc kết nối lạ; 409 `reembed_in_progress` (đang RUNNING) / `documents_processing` (còn tài liệu QUEUED/PROCESSING). Đích `FAILED` cũ bị thay thế (point dở dang được dọn) |
 | POST | `/knowledge-bases/{id}/embedding/retry` | CF-23 chạy lại lần nhúng lại `FAILED` (cùng đích, làm lại từ đầu) → **202** `KnowledgeBase` · 409 `no_failed_reembed` / `reembed_in_progress` / `documents_processing` |
 | DELETE | `/knowledge-bases/{id}/embedding/pending` | CF-23 huỷ đích đang chờ (`RUNNING`/`FAILED`) → 200 `KnowledgeBase` (giữ embedding hiện tại; point dở dang ở collection đích được dọn) · 409 `no_pending_embedding` |
-| GET | `/knowledge-bases/{id}/documents` | danh sách tài liệu + trạng thái |
-| POST | `/knowledge-bases/{id}/documents` | multipart `file` → `Document` (201) · 409 nếu trùng SHA-256 |
+| GET | `/knowledge-bases/{id}/documents` | danh sách tài liệu + trạng thái · CF-24: mỗi `Document` có `docType: string\|null`, `tags: string[]`, `effectiveFrom`, `effectiveTo` (`YYYY-MM-DD`\|null) |
+| POST | `/knowledge-bases/{id}/documents` | multipart `file` → `Document` (201) · 409 nếu trùng SHA-256 · CF-24 field tuỳ chọn `docType`, `tags` (lặp lại), `effectiveFrom`, `effectiveTo` (400 `invalid_date` nếu sai định dạng) |
+| PUT | `/documents/{id}/metadata` | CF-24 (FR-28) `{docType?, tags?, effectiveFrom?, effectiveTo?}` → `Document` — **ghi đè toàn bộ** (thiếu/null = xoá). Chuẩn hoá: NFC, bỏ ký tự điều khiển, gộp khoảng trắng; tag lowercase, bỏ trùng; loại văn bản giữ cách viết. 400 `invalid_doc_type` (> 50 ký tự) / `invalid_tag` (> 50 ký tự hoặc chứa dấu phẩy) / `too_many_tags` (> 20) / `invalid_effective_range` (from > to); 409 `reembed_in_progress`. Sau commit gửi job `document_metadata` |
+| GET | `/knowledge-bases/{id}/document-facets` | CF-24 `{docTypes: string[], tags: string[]}` — giá trị đang dùng trong kho, đã sắp xếp (loại văn bản bỏ trùng không phân biệt hoa thường) |
 | DELETE | `/documents/{id}` | xoá tệp + chunk + vector |
 | POST | `/documents/{id}/reindex` | đưa lại vào hàng đợi |
 | POST | `/knowledge-bases/{id}/reindex` | CF-27 đưa mọi tài liệu READY/FAILED của kho vào hàng đợi → `{queued, skipped}` (skipped = đang QUEUED/PROCESSING) · 409 `reembed_in_progress` khi kho đang nhúng lại (CF-23 — áp dụng cả tải lên, `DELETE /documents/{id}`, `POST /documents/{id}/reindex`) |
 | POST | `/knowledge-bases/reindex` | CF-27 như trên cho mọi kho của workspace (dựng lại Qdrant); tài liệu của kho đang nhúng lại tính vào `skipped` |
 | GET | `/documents/{id}/chunks?offset=0&limit=50` | CF-28 xem trước chunk (limit ≤ 200) → `{total, blockedCount, chunks: [{ordinal, content, contextHeader, headingPath, page, tokenCount, overlapChars, injectionStatus, injectionRules}]}`; `injectionStatus`: `clean`\|`injection_risk`\|`blocked`\|`unscanned` (CF-41); tài liệu chưa lập chỉ mục → `total: 0` |
-| GET/POST | `/assistants` | tạo `AssistantRequest` |
+| GET/POST | `/assistants` | tạo `AssistantRequest` · CF-24 `documentFilter`: `null` (= không lọc) hoặc `{tags: string[], docTypes: string[], effectiveOnly: boolean}` (≤ 20 phần tử mỗi danh sách, chuẩn hoá như metadata; 400 `invalid_tag` / `too_many_tags` / `invalid_doc_type` / `too_many_doc_types`). PUT ghi đè: thiếu/`null` = bỏ lọc. `Assistant.documentFilter` luôn là object |
 | GET/PUT/DELETE | `/assistants/{id}` | |
 | GET | `/conversations?assistantId=&q=` | danh sách hội thoại của user hiện tại (tối đa 100, mới hoạt động trước). CF-14 `q` (≤ 200 ký tự, quá → 400 `query_too_long`): khớp tiêu đề **hoặc** nội dung tin nhắn, không phân biệt hoa thường, `%` `_` `\` hiểu theo nghĩa đen; chưa bỏ dấu tiếng Việt |
 | PATCH | `/conversations/{id}` | CF-14 đổi tên `{title}` (gộp khoảng trắng, 1–200 ký tự, sai → 400 `invalid_title`) → `Conversation`; không đổi `updatedAt`; tiêu đề LLM (CF-18) không ghi đè tên người dùng đặt; chỉ chủ hội thoại (khác → 404) |
@@ -99,7 +101,8 @@ CF-13 `backupConnectionId` + `backupChatModel`: provider dự phòng (tuỳ ch�
 |---|---|---|
 | GET | `/documents/{id}/ingestion-spec` | `IngestionSpec` |
 | GET | `/documents/{id}/content` | bytes gốc (`application/octet-stream`) |
-| POST | `/documents/{id}/ingestion-status` | `{status: "PROCESSING"\|"READY"\|"FAILED", chunkCount?, error?}` |
+| POST | `/documents/{id}/ingestion-status` | `{status: "PROCESSING"\|"READY"\|"FAILED", chunkCount?, error?, metadataVersion?}` · CF-24 `metadataVersion` (kèm `READY`) = version metadata của spec engine đã dùng; nhỏ hơn version hiện tại ⇒ platform gửi job `document_metadata` sau commit |
+| GET | `/documents/{id}/metadata` | CF-24 `DocumentMetadataSpec` `{documentId, workspaceId, knowledgeBaseId, docType, tags, effectiveFrom, effectiveTo, version}` — bản mới nhất · 404 tài liệu đã xoá |
 | | | CF-23: `ingestion-spec` và `ingestion-status` (`PROCESSING`) trả **409 `reembed_in_progress`** khi kho đang nhúng lại — job ingest khi đó chỉ có thể là bản sao trễ; engine ACK và bỏ qua (không báo FAILED) |
 | GET | `/knowledge-bases/{id}/embedding` | CF-23 `EmbeddingState` `{knowledgeBaseId, workspaceId, model, dimensions}` — không gian hiện tại, không secret · 404 kho đã xoá |
 | GET | `/knowledge-bases/{id}/reembeds/{reembedId}` | CF-23 `ReembedSpec` · 404 kho đã xoá · 409 `reembed_not_running` (đã huỷ/thay thế/kết thúc) |
@@ -124,6 +127,7 @@ lấy `ProviderSpec` qua HTTP nội bộ.
 |---|---|---|
 | _(không có)_ / `ingest` | `documentId` | ingest một tài liệu (ADR-0006) |
 | `reembed` | `knowledgeBaseId`, `reembedId` | CF-23 nhúng lại toàn bộ chunk của kho sang `target` |
+| `document_metadata` | `documentId`, `knowledgeBaseId` | CF-24 đồng bộ metadata vào `indexed_documents` + payload Qdrant: engine giữ khoá kho, đọc `GET …/metadata` mới nhất, bỏ qua nếu tài liệu chưa index hoặc version đã lưu mới hơn |
 | `purge_embedding` | `knowledgeBaseId`, `workspaceId`, `model`, `dimensions` | CF-23 xoá point của kho ở collection của không gian (`model`, `dimensions`) — engine hỏi `GET …/embedding` và **chỉ xoá khi đó không phải không gian hiện tại** (kho đã xoá ⇒ xoá) |
 
 `IngestionSpec`:
@@ -132,9 +136,11 @@ lấy `ProviderSpec` qua HTTP nội bộ.
   "documentId": "uuid", "workspaceId": "uuid", "knowledgeBaseId": "uuid",
   "filename": "quy-che.pdf", "contentType": "application/pdf", "sha256": "…",
   "chunkSize": 500, "chunkOverlap": 60,
-  "embedding": { "provider": ProviderSpec, "model": "text-embedding-3-small", "dimensions": 1536 }
+  "embedding": { "provider": ProviderSpec, "model": "text-embedding-3-small", "dimensions": 1536 },
+  "metadata": { "docType": "Quy chế", "tags": ["nhân sự"], "effectiveFrom": "2026-01-01", "effectiveTo": null, "version": 3 }
 }
 ```
+`metadata` (CF-24): engine cũ bỏ qua; thiếu ⇒ rỗng, version 0.
 
 `ProviderSpec`: `{ "type": "OPENAI_COMPATIBLE"|"ANTHROPIC"|"MOCK", "baseUrl": "…", "apiKey": "…"|null, "extraHeaders": {} }`
 
@@ -160,10 +166,13 @@ lấy `ProviderSpec` qua HTTP nội bộ.
   "llm": {"provider": ProviderSpec, "model": "…", "temperature": null, "maxTokens": 2048, "reasoningEffort": null},
   "knowledgeBases": [{"id": "uuid", "embedding": {"provider": ProviderSpec, "model": "…", "dimensions": 1536}}],
   "retrieval": {"topK": 6, "candidateK": 30, "scoreThreshold": 0.3, "neighborWindow": 1,
-                "rerank": null},
+                "rerank": null, "documentFilter": null},
   "backupLlm": null
 }
 ```
+`documentFilter` (CF-24): `null` (không thêm điều kiện nào) hoặc `{"tags": [...], "docTypes": [...], "effectiveOn": "YYYY-MM-DD"|null}`
+— `docTypes` là khoá lowercase; `effectiveOn` = ngày hiện tại theo **UTC** khi trợ lý bật `effectiveOnly`. Engine áp
+cùng điều kiện cho dense, sparse, nạp chunk và neighbor expansion; trace bước `retrieve` có `documentFilter`.
 `rerank`: `null` hoặc `{"provider": ProviderSpec, "model": "rerank-v3.5"}`.
 `backupLlm` (CF-13): `null` hoặc cùng dạng `llm` (temperature/maxTokens/reasoningEffort lấy theo trợ lý). Engine chuyển
 sang khi provider chính lỗi (`ProviderError`) hoặc chưa trả chunk đầu tiên sau `CHAT_BACKUP_FIRST_CHUNK_TIMEOUT_SECONDS`
