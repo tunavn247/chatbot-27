@@ -34,7 +34,7 @@ Trạng thái: ✅ có trong skeleton M0 · 🟡 một phần · ⏳ chưa làm.
 | FR-25 | Đổi model embedding của KB → re-embed toàn bộ (zero-downtime: collection mới rồi chuyển) | ✅ M2 (CF-23) |
 | FR-26 | OCR PDF scan, parser bố cục nâng cao (Docling) | ⏳ M3 |
 | FR-27 | Đồng bộ nguồn ngoài (URL/sitemap, Google Drive, Notion, crawler) | ⏳ M4 |
-| FR-28 | Metadata tài liệu (loại, ngày hiệu lực, tag) và lọc theo metadata khi hỏi | 🟡 M3 (CF-24: API + lọc khi truy xuất xong; UI studio-web chưa làm) |
+| FR-28 | Metadata tài liệu (loại, ngày hiệu lực, tag) và lọc theo metadata khi hỏi | ✅ M3 (CF-24) |
 
 ### Trợ lý (assistant)
 | Mã | Yêu cầu | Trạng thái |
