@@ -7,6 +7,8 @@ export const queryKeys = {
   knowledgeBases: ['knowledge-bases'] as const,
   knowledgeBase: (id: string) => ['knowledge-bases', id] as const,
   documents: (kbId: string) => ['knowledge-bases', kbId, 'documents'] as const,
+  // CF-24: cùng tiền tố kho → làm mới danh sách tài liệu (invalidate 'knowledge-bases') cũng làm mới gợi ý.
+  documentFacets: (kbId: string) => ['knowledge-bases', kbId, 'document-facets'] as const,
   chunks: (documentId: string, offset: number) => ['documents', documentId, 'chunks', offset] as const,
   assistants: ['assistants'] as const,
   conversations: ['conversations'] as const,

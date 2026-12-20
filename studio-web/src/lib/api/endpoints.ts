@@ -16,6 +16,8 @@ import type {
   ChatMessage,
   Conversation,
   ConversationExportFormat,
+  DocumentFacets,
+  DocumentMetadataInput,
   EmbeddingChangeInput,
   KnowledgeBase,
   KnowledgeBaseInput,
@@ -96,6 +98,10 @@ export const knowledgeApi = {
     return api<KnowledgeDocument>(`${V1}/knowledge-bases/${id}/documents`, { method: 'POST', body: form })
   },
   removeDocument: (id: string) => api<void>(`${V1}/documents/${id}`, { method: 'DELETE' }),
+  // CF-24 — ghi đè metadata (null/rỗng = xoá); 409 `reembed_in_progress` khi kho đang nhúng lại.
+  updateMetadata: (id: string, input: DocumentMetadataInput) =>
+    api<KnowledgeDocument>(`${V1}/documents/${id}/metadata`, { method: 'PUT', body: input }),
+  facets: (id: string) => api<DocumentFacets>(`${V1}/knowledge-bases/${id}/document-facets`),
   reindex: (id: string) => api<KnowledgeDocument>(`${V1}/documents/${id}/reindex`, { method: 'POST' }),
   reindexKnowledgeBase: (id: string) => api<ReindexResult>(`${V1}/knowledge-bases/${id}/reindex`, { method: 'POST' }),
   reindexAll: () => api<ReindexResult>(`${V1}/knowledge-bases/reindex`, { method: 'POST' }),

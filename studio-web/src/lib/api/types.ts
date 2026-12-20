@@ -194,6 +194,34 @@ export interface KnowledgeDocument {
   ingestedAt: string | null
   createdAt: string
   updatedAt: string
+  /** CF-24: loại văn bản (giữ cách viết hiển thị) — null = chưa phân loại. */
+  docType: string | null
+  /** CF-24: tag đã chuẩn hoá (lowercase, bỏ trùng). */
+  tags: string[]
+  /** CF-24: ngày hiệu lực `YYYY-MM-DD` (tính cả hai đầu) — null = không giới hạn phía đó. */
+  effectiveFrom: string | null
+  effectiveTo: string | null
+}
+
+/** CF-24: PUT /documents/{id}/metadata ghi đè toàn bộ — thiếu/null = xoá. */
+export interface DocumentMetadataInput {
+  docType: string | null
+  tags: string[]
+  effectiveFrom: string | null
+  effectiveTo: string | null
+}
+
+/** CF-24: giá trị đang dùng trong một kho (gợi ý cho ô nhập). */
+export interface DocumentFacets {
+  docTypes: string[]
+  tags: string[]
+}
+
+/** CF-24: bộ lọc tài liệu của trợ lý — tags/docTypes any-of (AND giữa hai nhóm); rỗng + false = không lọc. */
+export interface DocumentFilter {
+  tags: string[]
+  docTypes: string[]
+  effectiveOnly: boolean
 }
 
 export type AnswerMode = 'STRICT' | 'BALANCED'
@@ -218,11 +246,15 @@ export interface AssistantInput {
   /** CF-13: provider dự phòng khi provider chính lỗi/không phản hồi (cả hai cùng null hoặc cùng có giá trị). */
   backupConnectionId: string | null
   backupChatModel: string | null
+  /** CF-24: null = bỏ lọc (PUT ghi đè — luôn gửi giá trị hiện tại để không xoá mất bộ lọc). */
+  documentFilter: DocumentFilter | null
 }
 
 export interface Assistant extends AssistantInput {
   id: string
   fallbackMessage: string
+  /** Luôn là object (danh sách rỗng + false = không lọc). */
+  documentFilter: DocumentFilter
   createdAt: string
   updatedAt: string
 }

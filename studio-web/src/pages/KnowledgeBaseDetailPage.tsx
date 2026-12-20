@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, FileText, ListTree, RefreshCw, Repeat, Trash2, Upload } from 'lucide-react'
-import { useRef, useState, type ChangeEvent, type DragEvent } from 'react'
+import { ArrowLeft, FileText, ListTree, RefreshCw, Repeat, Tags, Trash2, Upload } from 'lucide-react'
+import { useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ChangeEmbeddingDialog } from '@/components/knowledge/ChangeEmbeddingDialog'
 import { ChunkPreviewModal } from '@/components/knowledge/ChunkPreviewModal'
-import { Badge, Button, Card, EmptyState, ErrorNote, PageHeader, Spinner } from '@/components/ui'
+import { DocumentMetadataDialog } from '@/components/knowledge/DocumentMetadataDialog'
+import { Badge, Button, Card, EmptyState, ErrorNote, PageHeader, Select, Spinner } from '@/components/ui'
 import { confirmAction } from '@/lib/confirm'
 import { ApiError } from '@/lib/api/client'
 import { knowledgeApi } from '@/lib/api/endpoints'
 import type { DocumentStatus, KnowledgeBase, KnowledgeDocument } from '@/lib/api/types'
 import { describeReembed, reembedPercent } from '@/lib/embedding'
 import { formatBytes, formatDateTime } from '@/lib/format'
+import { describeEffectiveRange, effectiveness, filterDocuments, listFacets, localToday, type DocumentListFilter } from '@/lib/metadata'
 import { describeReindex } from '@/lib/reindex'
 import { queryKeys } from '@/lib/queries'
 
@@ -39,6 +41,8 @@ export function KnowledgeBaseDetailPage() {
   const [dragging, setDragging] = useState(false)
   const [previewing, setPreviewing] = useState<KnowledgeDocument | null>(null)
   const [changingEmbedding, setChangingEmbedding] = useState(false)
+  const [labeling, setLabeling] = useState<KnowledgeDocument | null>(null)
+  const [listFilter, setListFilter] = useState<DocumentListFilter>({ tag: '', docType: '' })
 
   const kb = useQuery({
     queryKey: queryKeys.knowledgeBase(id),
@@ -53,6 +57,12 @@ export function KnowledgeBaseDetailPage() {
     refetchInterval: (query) =>
       query.state.data?.some((d) => d.status === 'QUEUED' || d.status === 'PROCESSING') ? 2500 : false,
   })
+
+  // CF-24: lọc danh sách phía client theo tag/loại; gợi ý lấy từ chính các tài liệu của kho.
+  const facets = useMemo(() => listFacets(documents.data ?? []), [documents.data])
+  const shown = useMemo(() => filterDocuments(documents.data ?? [], listFilter), [documents.data, listFilter])
+  const filtering = listFilter.tag !== '' || listFilter.docType !== ''
+  const today = localToday()
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.documents(id) })
@@ -183,12 +193,55 @@ export function KnowledgeBaseDetailPage() {
       ) : documents.data?.length === 0 ? (
         <EmptyState icon={<FileText className="size-8" />} title="Kho chưa có tài liệu" />
       ) : (
+        <>
+        {(facets.tags.length > 0 || facets.docTypes.length > 0) && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-slate-500">Lọc:</span>
+            <Select
+              aria-label="Lọc theo loại văn bản"
+              className="w-auto"
+              value={listFilter.docType}
+              onChange={(e) => setListFilter((f) => ({ ...f, docType: e.target.value }))}
+            >
+              <option value="">Mọi loại</option>
+              {facets.docTypes.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </Select>
+            <Select
+              aria-label="Lọc theo tag"
+              className="w-auto"
+              value={listFilter.tag}
+              onChange={(e) => setListFilter((f) => ({ ...f, tag: e.target.value }))}
+            >
+              <option value="">Mọi tag</option>
+              {facets.tags.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </Select>
+            {filtering && (
+              <>
+                <span className="text-slate-500">
+                  {shown.length}/{documents.data?.length ?? 0} tài liệu
+                </span>
+                <Button variant="ghost" onClick={() => setListFilter({ tag: '', docType: '' })}>
+                  Bỏ lọc
+                </Button>
+              </>
+            )}
+          </div>
+        )}
         <Card className="overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs text-slate-500 uppercase">
               <tr>
                 <th className="px-4 py-2">Tệp</th>
                 <th className="px-4 py-2">Trạng thái</th>
+                <th className="px-4 py-2">Phân loại</th>
                 <th className="px-4 py-2">Đoạn</th>
                 <th className="px-4 py-2">Kích thước</th>
                 <th className="px-4 py-2">Tải lên</th>
@@ -196,7 +249,14 @@ export function KnowledgeBaseDetailPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {documents.data?.map((d) => (
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
+                    Không có tài liệu khớp bộ lọc.
+                  </td>
+                </tr>
+              )}
+              {shown.map((d) => (
                 <tr key={d.id}>
                   <td className="max-w-72 px-4 py-2">
                     <p className="truncate font-medium" title={d.filename}>
@@ -206,6 +266,9 @@ export function KnowledgeBaseDetailPage() {
                   </td>
                   <td className="px-4 py-2">
                     <Badge tone={STATUS[d.status].tone}>{STATUS[d.status].label}</Badge>
+                  </td>
+                  <td className="max-w-64 px-4 py-2">
+                    <DocumentLabels document={d} today={today} />
                   </td>
                   <td className="px-4 py-2">{d.status === 'READY' ? d.chunkCount : '—'}</td>
                   <td className="px-4 py-2">{formatBytes(d.sizeBytes)}</td>
@@ -219,6 +282,15 @@ export function KnowledgeBaseDetailPage() {
                       onClick={() => setPreviewing(d)}
                     >
                       <ListTree className="size-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      aria-label="Sửa phân loại"
+                      title={lockedHint ?? 'Sửa phân loại (loại, tag, hiệu lực)'}
+                      disabled={locked}
+                      onClick={() => setLabeling(d)}
+                    >
+                      <Tags className="size-4" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -244,9 +316,33 @@ export function KnowledgeBaseDetailPage() {
             </tbody>
           </table>
         </Card>
+        </>
       )}
+      {labeling && <DocumentMetadataDialog document={labeling} onClose={() => setLabeling(null)} />}
       {previewing && <ChunkPreviewModal document={previewing} onClose={() => setPreviewing(null)} />}
       {changingEmbedding && <ChangeEmbeddingDialog kb={kb.data} onClose={() => setChangingEmbedding(false)} />}
+    </div>
+  )
+}
+
+const EFFECT_BADGE = {
+  upcoming: { label: 'Chưa hiệu lực', tone: 'yellow' },
+  expired: { label: 'Hết hiệu lực', tone: 'red' },
+} as const
+
+/** CF-24: loại văn bản, tag, hiệu lực (so với ngày hôm nay theo giờ máy). */
+function DocumentLabels({ document: d, today }: { document: KnowledgeDocument; today: string }) {
+  const state = effectiveness(d, today)
+  const range = describeEffectiveRange(d)
+  if (!d.docType && d.tags.length === 0 && !range) return <span className="text-slate-400">—</span>
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {d.docType && <Badge tone="blue">{d.docType}</Badge>}
+      {d.tags.map((t) => (
+        <Badge key={t}>#{t}</Badge>
+      ))}
+      {(state === 'upcoming' || state === 'expired') && <Badge tone={EFFECT_BADGE[state].tone}>{EFFECT_BADGE[state].label}</Badge>}
+      {range && <span className="text-xs text-slate-500">{range}</span>}
     </div>
   )
 }
