@@ -1,6 +1,6 @@
 # CLAUDE.md — knowledge-engine
 
-RAG engine (Python 3.14, FastAPI) của Tuna Chatbot. Thiết kế & kế hoạch nằm ở repo anh em `../chatbot-docs`
+RAG engine (Python 3.14, FastAPI) của Tuna Chatbot. Thiết kế & kế hoạch nằm ở thư mục anh em `../chatbot-docs` (cùng monorepo, ADR-0009)
 — **docs thắng code**. Đọc trước khi làm: `architecture/04-rag-pipeline.md`, `05-llm-providers.md`,
 `07-api-contracts.md`. Backlog: `plan/backlog.md` (mã `CF-xx`).
 

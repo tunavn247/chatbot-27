@@ -1,6 +1,6 @@
 # ADR-0001 — Workspace nhiều repo + repo tài liệu riêng
 
-**Trạng thái:** Accepted · 2026-12-04
+**Trạng thái:** Superseded by [ADR-0009](0009-monorepo-on-github.md) · 2026-12-20 (Accepted · 2026-12-04)
 
 ## Bối cảnh
 Hệ thống có 3 service khác ngôn ngữ (Java, Python, TypeScript) + hạ tầng + tài liệu. Dự án trước

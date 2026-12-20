@@ -35,9 +35,10 @@ docker compose -f compose.yaml -f compose.observability.yaml --profile app up -d
 docker compose -f compose.yaml -f compose.prod.yaml --profile app up -d --build
 ```
 
-CI: `.github/workflows/e2e.yml` dựng toàn bộ stack + smoke test cho mỗi PR và hằng đêm.
+CI: `.github/workflows/e2e.yml` ở **thư mục gốc** của monorepo (ADR-0009) dựng toàn bộ stack + smoke test cho mỗi PR và
+hằng đêm.
 
-Yêu cầu thư mục anh em: `../platform-api`, `../knowledge-engine`, `../studio-web`.
+Compose build từ thư mục anh em trong cùng repo: `../platform-api`, `../knowledge-engine`, `../studio-web`.
 
 > **Compose v5 (build qua bake) báo `additional privileges requested: pass "--allow=fs.read=..\platform-api\Dockerfile"`**:
 > bake chặn đọc thư mục ngoài `chatbot-infra/`. Cho phép bằng biến môi trường của shell (không đặt trong `.env` được):

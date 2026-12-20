@@ -3,9 +3,10 @@
 Workspace chứa toàn bộ hệ thống **Tuna Chatbot**: chatbot nạp tài liệu (RAG) và trả lời có trích dẫn,
 tích hợp linh hoạt nhiều nhà cung cấp LLM (OpenAI, Claude, DeepSeek, Gemini, Groq, OpenRouter, Ollama, …).
 
-Mỗi thư mục con là **một git repo độc lập**:
+Toàn bộ là **một git repo (monorepo)** trên GitHub — [ADR-0009](chatbot-docs/adr/0009-monorepo-on-github.md), thay ADR-0001.
+Mỗi thư mục con là một service/phần riêng với tooling riêng:
 
-| Repo | Vai trò | Công nghệ | Cổng dev |
+| Thư mục | Vai trò | Công nghệ | Cổng dev |
 |---|---|---|---|
 | [`chatbot-docs/`](chatbot-docs/) | Business, kiến trúc, ADR, roadmap, backlog — **nguồn sự thật** | Markdown + Mermaid | — |
 | [`chatbot-infra/`](chatbot-infra/) | Docker Compose (Postgres, Redis, Qdrant + full stack), env mẫu, script | Docker Compose | — |
@@ -55,16 +56,18 @@ Bắt đầu đọc tài liệu tại [chatbot-docs/README.md](chatbot-docs/READ
 
 ## Kiểm tra chất lượng
 
-| Repo | Lệnh |
+| Thư mục | Lệnh |
 |---|---|
 | knowledge-engine | `uv run pytest` · `uv run ruff check .` · `uv run mypy` · `uv run python -m knowledge_engine.evals validate` |
 | platform-api | `./mvnw verify` (unit + Spring Modulith + integration Testcontainers — cần Docker) |
 | studio-web | `npm run typecheck && npm run lint && npm test && npm run build` |
 | chatbot-infra | `docker compose --profile app up -d --build && ./scripts/smoke-test.sh` (E2E, provider Mock) |
 
-CI (GitHub Actions, CF-51): mỗi repo service có `.github/workflows/ci.yml` chạy đúng các lệnh trên rồi build image
-(push `ghcr.io/<owner>/<service>` khi vào `main`); `chatbot-infra/.github/workflows/e2e.yml` checkout 4 repo làm
-thư mục anh em, dựng compose và chạy smoke test (mỗi PR + hằng đêm). Repo private cần secret `REPOS_TOKEN`.
+CI (GitHub Actions, CF-51) nằm ở [`.github/workflows/`](.github/workflows/) thư mục gốc:
+`ci-platform-api.yml`, `ci-knowledge-engine.yml`, `ci-studio-web.yml` chỉ chạy khi thư mục service tương ứng đổi
+(`paths:`), chạy đúng các lệnh trên rồi build image (push `ghcr.io/<owner>/<service>` khi vào `main`); `e2e.yml` dựng
+compose từ `chatbot-infra/` và chạy smoke test (mỗi push vào `main`, mỗi PR + hằng đêm). Renovate (CF-52) dùng một
+[`renovate.json`](renovate.json) ở gốc.
 
 Chất lượng trả lời RAG đo bằng eval (`knowledge-engine` README § Eval): golden set 50 câu, hit@k/MRR/fallback,
 LLM-judge, so sánh 2 lần chạy và chặn hồi quy > 2 điểm %.

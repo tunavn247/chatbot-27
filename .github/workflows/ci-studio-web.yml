@@ -1,10 +1,17 @@
 # CI studio-web (CF-51): lint + typecheck + test + build → build image (push GHCR khi vào main).
-name: ci
+# Monorepo (ADR-0009): chỉ chạy khi studio-web/ hoặc chính file này đổi.
+name: ci-studio-web
 
 on:
   push:
     branches: [main]
+    paths:
+      - "studio-web/**"
+      - ".github/workflows/ci-studio-web.yml"
   pull_request:
+    paths:
+      - "studio-web/**"
+      - ".github/workflows/ci-studio-web.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -12,6 +19,10 @@ concurrency:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: studio-web
 
 jobs:
   check:
@@ -23,6 +34,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+          cache-dependency-path: studio-web/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -54,9 +66,9 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
       - uses: docker/build-push-action@v6
         with:
-          context: .
+          context: studio-web
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=studio-web
+          cache-to: type=gha,mode=max,scope=studio-web

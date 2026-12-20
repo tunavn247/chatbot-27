@@ -1,6 +1,6 @@
 # E2E (CF-51): dựng toàn bộ stack bằng compose (provider MOCK, không cần API key) rồi chạy scripts/smoke-test.sh.
-# Các repo service được checkout làm thư mục anh em, đúng như `build: ../platform-api` trong compose.yaml.
-# Repo private: tạo secret REPOS_TOKEN (fine-grained PAT, quyền Contents: read trên 4 repo).
+# Monorepo (ADR-0009): một lần checkout có đủ chatbot-infra/ và các thư mục service, nên
+# `build: ../platform-api` trong compose.yaml dùng được ngay — không cần checkout repo khác hay REPOS_TOKEN.
 name: e2e
 
 on:
@@ -9,7 +9,7 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    - cron: "0 2 * * *" # hằng đêm: bắt lỗi do repo service khác thay đổi
+    - cron: "0 2 * * *" # hằng đêm (UTC)
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,6 +17,10 @@ concurrency:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: chatbot-infra
 
 jobs:
   compose-config:
@@ -36,30 +40,10 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      OWNER: ${{ github.repository_owner }}
     steps:
       - uses: actions/checkout@v5
-        with:
-          path: chatbot-infra
-      - uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/platform-api
-          token: ${{ secrets.REPOS_TOKEN || github.token }}
-          path: platform-api
-      - uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/knowledge-engine
-          token: ${{ secrets.REPOS_TOKEN || github.token }}
-          path: knowledge-engine
-      - uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/studio-web
-          token: ${{ secrets.REPOS_TOKEN || github.token }}
-          path: studio-web
 
       - name: Dựng stack
-        working-directory: chatbot-infra
         env:
           BUILDX_BAKE_ENTITLEMENTS_FS: "0" # compose v5 build qua bake: cho đọc ../platform-api …
         run: |
@@ -67,17 +51,14 @@ jobs:
           docker compose --profile app up -d --build --wait --wait-timeout 300
 
       - name: Smoke test
-        working-directory: chatbot-infra
         run: bash scripts/smoke-test.sh http://localhost:3000
 
       - name: Log khi lỗi
         if: failure()
-        working-directory: chatbot-infra
         run: |
           docker compose --profile app ps
           docker compose --profile app logs --no-color --tail 300
 
       - name: Dọn dẹp
         if: always()
-        working-directory: chatbot-infra
         run: docker compose --profile app down -v

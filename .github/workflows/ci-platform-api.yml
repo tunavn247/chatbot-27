@@ -1,10 +1,17 @@
 # CI platform-api (CF-51): spotless + verify (gồm Testcontainers — runner có Docker) → build image (push GHCR khi vào main).
-name: ci
+# Monorepo (ADR-0009): chỉ chạy khi platform-api/ hoặc chính file này đổi.
+name: ci-platform-api
 
 on:
   push:
     branches: [main]
+    paths:
+      - "platform-api/**"
+      - ".github/workflows/ci-platform-api.yml"
   pull_request:
+    paths:
+      - "platform-api/**"
+      - ".github/workflows/ci-platform-api.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -12,6 +19,10 @@ concurrency:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: platform-api
 
 jobs:
   check:
@@ -24,6 +35,7 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
+          cache-dependency-path: platform-api/pom.xml
       # Commit từ Windows có thể mất bit thực thi của mvnw.
       - run: chmod +x mvnw
       - run: ./mvnw -B -ntp spotless:check
@@ -33,7 +45,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports
-          path: target/surefire-reports/
+          path: platform-api/target/surefire-reports/
 
   image:
     needs: check
@@ -60,9 +72,9 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
       - uses: docker/build-push-action@v6
         with:
-          context: .
+          context: platform-api
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=platform-api
+          cache-to: type=gha,mode=max,scope=platform-api
