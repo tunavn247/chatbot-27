@@ -61,7 +61,6 @@ export function KnowledgeBaseDetailPage() {
   // CF-24: lọc danh sách phía client theo tag/loại; gợi ý lấy từ chính các tài liệu của kho.
   const facets = useMemo(() => listFacets(documents.data ?? []), [documents.data])
   const shown = useMemo(() => filterDocuments(documents.data ?? [], listFilter), [documents.data, listFilter])
-  const filtering = listFilter.tag !== '' || listFilter.docType !== ''
   const today = localToday()
 
   const refresh = () => {
@@ -194,133 +193,152 @@ export function KnowledgeBaseDetailPage() {
         <EmptyState icon={<FileText className="size-8" />} title="Kho chưa có tài liệu" />
       ) : (
         <>
-        {(facets.tags.length > 0 || facets.docTypes.length > 0) && (
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-slate-500">Lọc:</span>
-            <Select
-              aria-label="Lọc theo loại văn bản"
-              className="w-auto"
-              value={listFilter.docType}
-              onChange={(e) => setListFilter((f) => ({ ...f, docType: e.target.value }))}
-            >
-              <option value="">Mọi loại</option>
-              {facets.docTypes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </Select>
-            <Select
-              aria-label="Lọc theo tag"
-              className="w-auto"
-              value={listFilter.tag}
-              onChange={(e) => setListFilter((f) => ({ ...f, tag: e.target.value }))}
-            >
-              <option value="">Mọi tag</option>
-              {facets.tags.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </Select>
-            {filtering && (
-              <>
-                <span className="text-slate-500">
-                  {shown.length}/{documents.data?.length ?? 0} tài liệu
-                </span>
-                <Button variant="ghost" onClick={() => setListFilter({ tag: '', docType: '' })}>
-                  Bỏ lọc
-                </Button>
-              </>
-            )}
-          </div>
-        )}
-        <Card className="overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs text-slate-500 uppercase">
-              <tr>
-                <th className="px-4 py-2">Tệp</th>
-                <th className="px-4 py-2">Trạng thái</th>
-                <th className="px-4 py-2">Phân loại</th>
-                <th className="px-4 py-2">Đoạn</th>
-                <th className="px-4 py-2">Kích thước</th>
-                <th className="px-4 py-2">Tải lên</th>
-                <th className="px-4 py-2" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {shown.length === 0 && (
+          <ListFilterBar
+            facets={facets}
+            value={listFilter}
+            onChange={setListFilter}
+            shown={shown.length}
+            total={documents.data?.length ?? 0}
+          />
+          <Card className="overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500 uppercase">
                 <tr>
-                  <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
-                    Không có tài liệu khớp bộ lọc.
-                  </td>
+                  <th className="px-4 py-2">Tệp</th>
+                  <th className="px-4 py-2">Trạng thái</th>
+                  <th className="px-4 py-2">Phân loại</th>
+                  <th className="px-4 py-2">Đoạn</th>
+                  <th className="px-4 py-2">Kích thước</th>
+                  <th className="px-4 py-2">Tải lên</th>
+                  <th className="px-4 py-2" />
                 </tr>
-              )}
-              {shown.map((d) => (
-                <tr key={d.id}>
-                  <td className="max-w-72 px-4 py-2">
-                    <p className="truncate font-medium" title={d.filename}>
-                      {d.filename}
-                    </p>
-                    {d.error && <p className="truncate text-xs text-red-600" title={d.error}>{d.error}</p>}
-                  </td>
-                  <td className="px-4 py-2">
-                    <Badge tone={STATUS[d.status].tone}>{STATUS[d.status].label}</Badge>
-                  </td>
-                  <td className="max-w-64 px-4 py-2">
-                    <DocumentLabels document={d} today={today} />
-                  </td>
-                  <td className="px-4 py-2">{d.status === 'READY' ? d.chunkCount : '—'}</td>
-                  <td className="px-4 py-2">{formatBytes(d.sizeBytes)}</td>
-                  <td className="px-4 py-2 text-slate-500">{formatDateTime(d.createdAt)}</td>
-                  <td className="px-4 py-2 text-right whitespace-nowrap">
-                    <Button
-                      variant="ghost"
-                      aria-label="Xem các đoạn"
-                      title="Xem các đoạn"
-                      disabled={d.status !== 'READY'}
-                      onClick={() => setPreviewing(d)}
-                    >
-                      <ListTree className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      aria-label="Sửa phân loại"
-                      title={lockedHint ?? 'Sửa phân loại (loại, tag, hiệu lực)'}
-                      disabled={locked}
-                      onClick={() => setLabeling(d)}
-                    >
-                      <Tags className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      aria-label="Lập chỉ mục lại"
-                      title={lockedHint ?? 'Lập chỉ mục lại'}
-                      disabled={locked || d.status === 'PROCESSING'}
-                      onClick={() => reindex.mutate(d.id)}
-                    >
-                      <RefreshCw className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      aria-label="Xoá"
-                      title={lockedHint}
-                      disabled={locked}
-                      onClick={() => confirmAction(`Xoá "${d.filename}"?`) && removeDoc.mutate(d.id)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {shown.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
+                      Không có tài liệu khớp bộ lọc.
+                    </td>
+                  </tr>
+                )}
+                {shown.map((d) => (
+                  <tr key={d.id}>
+                    <td className="max-w-72 px-4 py-2">
+                      <p className="truncate font-medium" title={d.filename}>
+                        {d.filename}
+                      </p>
+                      {d.error && <p className="truncate text-xs text-red-600" title={d.error}>{d.error}</p>}
+                    </td>
+                    <td className="px-4 py-2">
+                      <Badge tone={STATUS[d.status].tone}>{STATUS[d.status].label}</Badge>
+                    </td>
+                    <td className="max-w-72 min-w-44 px-4 py-2">
+                      <DocumentLabels document={d} today={today} />
+                    </td>
+                    <td className="px-4 py-2">{d.status === 'READY' ? d.chunkCount : '—'}</td>
+                    <td className="px-4 py-2">{formatBytes(d.sizeBytes)}</td>
+                    <td className="px-4 py-2 text-slate-500">{formatDateTime(d.createdAt)}</td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap">
+                      <Button
+                        variant="ghost"
+                        aria-label="Xem các đoạn"
+                        title="Xem các đoạn"
+                        disabled={d.status !== 'READY'}
+                        onClick={() => setPreviewing(d)}
+                      >
+                        <ListTree className="size-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        aria-label="Sửa phân loại"
+                        title={lockedHint ?? 'Sửa phân loại (loại, tag, hiệu lực)'}
+                        disabled={locked}
+                        onClick={() => setLabeling(d)}
+                      >
+                        <Tags className="size-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        aria-label="Lập chỉ mục lại"
+                        title={lockedHint ?? 'Lập chỉ mục lại'}
+                        disabled={locked || d.status === 'PROCESSING'}
+                        onClick={() => reindex.mutate(d.id)}
+                      >
+                        <RefreshCw className="size-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        aria-label="Xoá"
+                        title={lockedHint}
+                        disabled={locked}
+                        onClick={() => confirmAction(`Xoá "${d.filename}"?`) && removeDoc.mutate(d.id)}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
         </>
       )}
       {labeling && <DocumentMetadataDialog document={labeling} onClose={() => setLabeling(null)} />}
       {previewing && <ChunkPreviewModal document={previewing} onClose={() => setPreviewing(null)} />}
       {changingEmbedding && <ChangeEmbeddingDialog kb={kb.data} onClose={() => setChangingEmbedding(false)} />}
+    </div>
+  )
+}
+
+/** CF-24: lọc danh sách tài liệu theo loại/tag (phía client). Ẩn khi kho chưa có tài liệu nào được phân loại. */
+function ListFilterBar({
+  facets,
+  value,
+  onChange,
+  shown,
+  total,
+}: {
+  facets: { tags: string[]; docTypes: string[] }
+  value: DocumentListFilter
+  onChange: (next: DocumentListFilter) => void
+  shown: number
+  total: number
+}) {
+  if (facets.tags.length === 0 && facets.docTypes.length === 0) return null
+  const filtering = value.tag !== '' || value.docType !== ''
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+      <span className="text-slate-500">Lọc:</span>
+      <div className="w-48">
+        <Select aria-label="Lọc theo loại văn bản" value={value.docType} onChange={(e) => onChange({ ...value, docType: e.target.value })}>
+          <option value="">Mọi loại</option>
+          {facets.docTypes.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className="w-48">
+        <Select aria-label="Lọc theo tag" value={value.tag} onChange={(e) => onChange({ ...value, tag: e.target.value })}>
+          <option value="">Mọi tag</option>
+          {facets.tags.map((t) => (
+            <option key={t} value={t}>
+              #{t}
+            </option>
+          ))}
+        </Select>
+      </div>
+      {filtering && (
+        <>
+          <span className="text-slate-500">
+            {shown}/{total} tài liệu
+          </span>
+          <Button variant="ghost" onClick={() => onChange({ tag: '', docType: '' })}>
+            Bỏ lọc
+          </Button>
+        </>
+      )}
     </div>
   )
 }
@@ -339,7 +357,9 @@ function DocumentLabels({ document: d, today }: { document: KnowledgeDocument; t
     <div className="flex flex-wrap items-center gap-1">
       {d.docType && <Badge tone="blue">{d.docType}</Badge>}
       {d.tags.map((t) => (
-        <Badge key={t}>#{t}</Badge>
+        <Badge key={t}>
+          <span className="whitespace-nowrap">#{t}</span>
+        </Badge>
       ))}
       {(state === 'upcoming' || state === 'expired') && <Badge tone={EFFECT_BADGE[state].tone}>{EFFECT_BADGE[state].label}</Badge>}
       {range && <span className="text-xs text-slate-500">{range}</span>}
