@@ -73,6 +73,19 @@
   (CF-28) hiện badge + số đoạn bị chặn.
 - Render markdown câu trả lời ở web **không cho phép HTML thô** (react-markdown mặc định không render HTML).
 
+## Nhật ký hoạt động (CF-45)
+
+- Mọi thao tác quản trị (nhà cung cấp, kho, tài liệu, trợ lý, thành viên, lời mời, bảng giá, hạn mức) cùng đăng nhập,
+  chuyển workspace, đổi mật khẩu được ghi vào `audit_events` **trong cùng transaction** với thay đổi — thao tác lỗi hoặc
+  rollback không để lại bản ghi. Người thao tác từ JWT (luồng chưa có JWT truyền tường minh), IP = `remoteAddr` (Caddy
+  ghi đè `X-Forwarded-For`).
+- Không ghi secret/nội dung: API key chỉ `apiKeyChanged`, header bổ sung chỉ "đã thay", system prompt chỉ tên trường;
+  không ghi hội thoại, câu hỏi, nội dung tài liệu. Hội thoại/tin nhắn/feedback của thành viên không vào nhật ký.
+- Chỉ OWNER/ADMIN đọc; không có API sửa/xoá; giữ `AUDIT_RETENTION` (mặc định 365 ngày). `AuditLogIntegrationTest`
+  bắt buộc mọi endpoint ghi mới phải được xếp loại (ghi nhật ký hoặc miễn có lý do).
+- Chưa có: đăng nhập sai (chưa biết workspace — đã có rate limit), quên/đặt lại mật khẩu, xuất nhật ký, chống sửa ở tầng
+  DB (trigger/WORM) — follow-up khi có yêu cầu tuân thủ.
+
 ## Khác
 
 - CORS chỉ cho origin của studio-web; mặc định cùng origin qua Caddy nên không cần CORS ở prod.

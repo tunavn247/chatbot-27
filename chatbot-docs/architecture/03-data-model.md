@@ -36,6 +36,7 @@ erDiagram
   workspaces ||--o{ model_prices : ""
   workspaces ||--o{ usage_counters : ""
   workspaces ||--o| token_quotas : ""
+  workspaces ||--o{ audit_events : ""
 ```
 
 | Bảng | Cột chính |
@@ -67,6 +68,13 @@ CF-16 (V10, module `usage`):
 | `token_quotas` | workspace_id (PK, FK CASCADE), monthly_token_limit (`BIGINT` 1 – 10¹²), updated_at · không có hàng = không giới hạn |
 
 Follow-up: sổ cái `usage_events` chi tiết từng lần gọi (tiêu đề CF-18, embedding, rerank, tách theo provider).
+
+CF-45 (V11, module `audit`): `audit_events` — id (UUIDv7, cũng là con trỏ phân trang), workspace_id (FK CASCADE),
+actor_user_id (NULL = hệ thống; **không** FK — người bị xoá vẫn giữ dấu vết), actor_email + target_label (ảnh chụp lúc
+ghi), action (`^[a-z_]+\.[a-z_]+$`), target_type, target_id, details `JSONB`, ip `INET`, created_at · index
+(workspace_id, id DESC), (workspace_id, action, id DESC), (created_at) cho job giữ hạn. Ghi bằng JDBC trong cùng
+transaction với thay đổi (`AuditLog.record`, `MANDATORY`, flush JPA trước). Chỉ thêm; job hằng ngày xoá bản ghi cũ hơn
+`AUDIT_RETENTION` (mặc định 365 ngày).
 
 ## DB `knowledge` (sở hữu: knowledge-engine, migrate bằng Alembic)
 

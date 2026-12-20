@@ -6,6 +6,7 @@ Quy ước chung:
 - `429 rate_limited` (thêm `retryAfterSeconds`, header `Retry-After`, `RateLimit-Limit`, `RateLimit-Remaining`) cho `POST /auth/login|register|change-password|password/*` và `POST /chat/**` — xem 06-security.
 - `429 token_quota_exceeded` (CF-16, không có `Retry-After`) cho `POST /chat/stream` khi workspace đã dùng hết hạn mức token tháng — `detail` nêu hạn mức và ngày đặt lại.
 - `403 forbidden` khi vai trò không đủ quyền (CF-02): MEMBER chỉ được `GET /me`, `GET /assistants[/{id}]`, `POST /chat/stream`, `/conversations/**`, `/messages/**`; mọi endpoint khác cần OWNER/ADMIN. Tài nguyên của workspace khác vẫn là `404`.
+- Lỗi phía client của chính Spring MVC cũng là problem+json (trước CF-45 rơi vào 500): `405 method_not_allowed`, `415 unsupported_media_type`, `400 missing_parameter`.
 - ID là UUID dạng chuỗi. Thời gian ISO-8601 UTC.
 - OpenAPI sinh tự động: platform-api `/v3/api-docs` (Swagger UI `/swagger-ui.html`), knowledge-engine `/docs`.
 
@@ -67,6 +68,7 @@ Quy ước chung:
 | PUT | `/usage/prices` | CF-15 tạo/cập nhật theo `model` `{model(1–200, trim), inputPerMtok, outputPerMtok, currency?}` → `ModelPrice` · giá 0–1 000 000, ≤ 6 chữ số thập phân; `currency` `[A-Z]{3}` (mặc định `USD`); tối đa 500 dòng/workspace (400 `price_limit_reached`) |
 | GET | `/usage/quota` | CF-16 (OWNER/ADMIN) hạn mức token tháng hiện tại (UTC) → `TokenQuota {period: "YYYY-MM", periodStart, resetsAt, monthlyTokenLimit: number\|null, assistantMessages, inputTokens, outputTokens, usedTokens, remainingTokens: number\|null, exceeded}` — xem **Hạn mức token** bên dưới |
 | PUT | `/usage/quota` | CF-16 `{monthlyTokenLimit: number\|null}` → `TokenQuota` · `null` = bỏ hạn mức; ngoài 1 – 10¹² → 400 `validation_failed` |
+| GET | `/audit-events?category=&actorId=&before=&limit=50` | CF-45 (OWNER/ADMIN) nhật ký thao tác quản trị, mới nhất trước → `{items: [AuditEvent], nextCursor: string\|null}` — xem **Nhật ký hoạt động** bên dưới. Không có endpoint sửa/xoá |
 | DELETE | `/usage/prices?model=` | CF-15 → 204 · thiếu `model` → 400 `invalid_model`; chưa có giá → 404. Tên model ở query/body, không ở path (model có thể chứa `/`, vd. `openai/gpt-4o-mini`) |
 
 **Usage & chi phí (CF-15, FR-53)** — chỉ OWNER/ADMIN (MEMBER 403). `from`/`to` = ngày `yyyy-MM-dd`, **bao gồm** cả hai
@@ -84,6 +86,14 @@ lại/câu hỏi), rerank. Token viết lại câu hỏi đã nằm trong usage 
 **không giảm khi xoá hội thoại**). Trước mỗi lượt chat, nếu có hạn mức và `usedTokens ≥ monthlyTokenLimit` ⇒ 429
 `token_quota_exceeded` cho mọi vai trò. Hạn mức **mềm**: lượt đang chạy không bị cắt; lượt cuối và các lượt song song có
 thể làm vượt một chút. `remainingTokens = max(0, limit − used)`; `exceeded = used ≥ limit`.
+
+**Nhật ký hoạt động (CF-45)** — `AuditEvent = {id, createdAt, actor: {id, email} | null, action, targetType, targetId,
+targetLabel, details, ip}`. `action` = `<loại>.<động từ>` (danh sách đầy đủ: `plan/tasks/CF-45-audit-log.md`);
+`category` = phần trước dấu chấm (`workspace`, `auth`, `member`, `invitation`, `provider`, `knowledge_base`, `document`,
+`assistant`, `usage`); `actor` null = hệ thống; `actor.email`, `targetLabel` là ảnh chụp lúc ghi. Phân trang con trỏ:
+`before` = `nextCursor` của trang trước (id UUIDv7, ổn định khi có bản ghi mới). `limit` 1–100. 400 `invalid_category` /
+`invalid_limit` / `invalid_cursor`. `details` **không bao giờ** chứa API key, giá trị header, system prompt, nội dung tài
+liệu hay hội thoại — chỉ tên trường đã đổi (`changed`), `apiKeyChanged`, vai trò, model, hạn mức, nhãn phân loại.
 
 `AssistantRequest`:
 ```json

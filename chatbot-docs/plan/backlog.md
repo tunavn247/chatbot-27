@@ -65,7 +65,7 @@ kế hoạch test) trước khi code.
 | CF-42 | Xoay khoá mã hoá: keyring (`v2:<kid>:…`, AAD), `PLATFORM_ENCRYPTION_PREVIOUS_KEYS`, tự mã hoá lại khi khởi động (CAS) | P I | M2 | P2 | M | done |
 | CF-43 | SSO OIDC | P W | M4 | P2 | L | todo |
 | CF-44 | JWT RS256 + JWKS; mTLS nội bộ | P K I | M4 | P2 | M | todo |
-| CF-45 | Audit log | P | M4 | P2 | M | todo |
+| CF-45 | Audit log — module `audit` (V11 `audit_events`, ghi cùng transaction, không secret), `GET /audit-events` + trang "Nhật ký hoạt động", giữ hạn 365 ngày; `AuditLogIntegrationTest` (gồm kiểm tra mọi endpoint ghi được xếp loại) | P W | M4 | P2 | M | done |
 | CF-46 | Test cô lập workspace tự động cho mọi endpoint — `WorkspaceIsolationIntegrationTest` tự phát hiện endpoint qua handler mapping | P | M1 | P1 | M | done |
 
 ## Epic F — Vận hành
