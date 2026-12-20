@@ -1,5 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Renovate cho cả monorepo (CF-52, ADR-0007, ADR-0009) — gộp từ renovate.json của 4 thư mục.",
   "extends": [
     "config:recommended",
     ":semanticCommitTypeAll(chore)",
@@ -29,11 +30,34 @@
       "groupName": "github actions"
     },
     {
-      "description": "Lockfile uv cập nhật hằng tháng.",
+      "description": "knowledge-engine: nới khoảng phiên bản trong pyproject; lockfile uv cập nhật hằng tháng (lockFileMaintenance bên dưới).",
       "matchManagers": [
         "pep621"
       ],
+      "matchFileNames": [
+        "knowledge-engine/**"
+      ],
       "rangeStrategy": "widen"
+    },
+    {
+      "description": "Lockfile maintenance trước đây chỉ bật cho knowledge-engine — giữ nguyên: tắt cho npm (studio-web).",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "lockFileMaintenance"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "studio-web: TypeScript 7 chưa được typescript-eslint hỗ trợ — giữ 6.x tới khi có.",
+      "matchFileNames": [
+        "studio-web/**"
+      ],
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<7"
     }
   ],
   "lockFileMaintenance": {
