@@ -10,7 +10,7 @@ Trạng thái: ✅ có trong skeleton M0 · 🟡 một phần · ⏳ chưa làm.
 |---|---|---|
 | FR-01 | Đăng ký, đăng nhập email/mật khẩu; access token ngắn hạn + refresh token HttpOnly cookie có rotation | ✅ |
 | FR-02 | Mỗi user có workspace cá nhân khi đăng ký; mọi dữ liệu thuộc về một workspace | ✅ |
-| FR-03 | Mời thành viên, vai trò OWNER / ADMIN / MEMBER (MEMBER chỉ chat) | ⏳ M2 |
+| FR-03 | Mời thành viên, vai trò OWNER / ADMIN / MEMBER (MEMBER chỉ chat) | ✅ M2 (CF-01, CF-02) |
 | FR-04 | Đăng nhập SSO (OIDC: Google, Microsoft) | ⏳ M4 |
 
 ### Provider (nhà cung cấp AI)
@@ -34,7 +34,7 @@ Trạng thái: ✅ có trong skeleton M0 · 🟡 một phần · ⏳ chưa làm.
 | FR-25 | Đổi model embedding của KB → re-embed toàn bộ (zero-downtime: collection mới rồi chuyển) | ✅ M2 (CF-23) |
 | FR-26 | OCR PDF scan, parser bố cục nâng cao (Docling) | ⏳ M3 |
 | FR-27 | Đồng bộ nguồn ngoài (URL/sitemap, Google Drive, Notion, crawler) | ⏳ M4 |
-| FR-28 | Metadata tài liệu (loại, ngày hiệu lực, tag) và lọc theo metadata khi hỏi | ⏳ M3 |
+| FR-28 | Metadata tài liệu (loại, ngày hiệu lực, tag) và lọc theo metadata khi hỏi | 🟡 M3 (CF-24: API + lọc khi truy xuất xong; UI studio-web chưa làm) |
 
 ### Trợ lý (assistant)
 | Mã | Yêu cầu | Trạng thái |
@@ -51,9 +51,9 @@ Trạng thái: ✅ có trong skeleton M0 · 🟡 một phần · ⏳ chưa làm.
 | FR-40 | Chat streaming (SSE) với trạng thái tiến trình (đang tìm tài liệu → đang trả lời) | ✅ |
 | FR-41 | Hiển thị trích dẫn `[n]` → bấm xem đoạn nguồn (tên tài liệu, trang, mục) | ✅ |
 | FR-42 | Hội thoại nhiều lượt: viết lại câu hỏi phụ thuộc ngữ cảnh (history-aware rewrite) | ✅ |
-| FR-43 | Lưu lịch sử hội thoại, đổi tên/xoá hội thoại | 🟡 (lưu + xoá) |
+| FR-43 | Lưu lịch sử hội thoại, đổi tên/xoá hội thoại | ✅ M2 (CF-14: thêm tìm kiếm, xuất Markdown/JSON) |
 | FR-44 | Đánh giá 👍/👎 + bình luận cho từng câu trả lời | ✅ |
-| FR-45 | Dừng sinh câu trả lời giữa chừng | 🟡 (client huỷ; server ghi nhận M1) |
+| FR-45 | Dừng sinh câu trả lời giữa chừng | ✅ M1 (CF-12: huỷ upstream, lưu `CANCELLED`) |
 | FR-46 | Widget nhúng + public API key cho website khác | ⏳ M4 |
 | FR-47 | Kênh Zalo OA / Messenger / Telegram | ⏳ M5 |
 
@@ -61,9 +61,9 @@ Trạng thái: ✅ có trong skeleton M0 · 🟡 một phần · ⏳ chưa làm.
 | Mã | Yêu cầu | Trạng thái |
 |---|---|---|
 | FR-50 | Ghi token in/out, model, độ trễ cho mỗi câu trả lời | ✅ |
-| FR-51 | Trace chi tiết từng bước pipeline (rewrite, retrieval, rerank, generate) | ⏳ M1 |
-| FR-52 | Bộ eval (golden set) + chạy so sánh trước/sau thay đổi | ⏳ M1 |
-| FR-53 | Dashboard usage/chi phí theo workspace, provider, trợ lý | ⏳ M3 |
+| FR-51 | Trace chi tiết từng bước pipeline (rewrite, retrieval, rerank, generate) | ✅ M1 (CF-34) |
+| FR-52 | Bộ eval (golden set) + chạy so sánh trước/sau thay đổi | ✅ M1 (CF-30 → CF-33) |
+| FR-53 | Dashboard usage/chi phí theo workspace, provider, trợ lý | 🟡 M3 (CF-15: theo workspace, model, trợ lý, thành viên; chưa tách theo provider, chưa tính embedding và tiêu đề LLM) |
 
 ## Yêu cầu phi chức năng
 

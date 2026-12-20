@@ -24,7 +24,7 @@ kế hoạch test) trước khi code.
 | CF-12 | Client disconnect → huỷ upstream, lưu `CANCELLED` | P K | M1 | P1 | S | done |
 | CF-13 | Provider dự phòng cho trợ lý (lỗi / không phản hồi trước token đầu → chuyển, ghi trace `failover`) | P K W | M2 | P2 | M | done |
 | CF-14 | Đổi tên/tìm kiếm (tiêu đề + nội dung)/xuất hội thoại (Markdown, JSON — không kèm trace) | P W | M2 | P3 | M | done |
-| CF-15 | Dashboard usage & chi phí (bảng giá model cấu hình được) | P W | M3 | P2 | M | todo |
+| CF-15 | Dashboard usage & chi phí (bảng giá model cấu hình được) — `UsageIntegrationTest`, trang `/usage`; follow-up: sổ cái `usage_events` cho embedding/tiêu đề | P W | M3 | P2 | M | done |
 | CF-16 | Hạn mức token theo workspace/tháng | P | M3 | P2 | M | todo |
 | CF-17 | Managed key + billing | P W | M5 | P3 | L | todo |
 | CF-18 | Tiêu đề hội thoại tự sinh bằng LLM | P K | M1 | P3 | S | done |
@@ -37,7 +37,7 @@ kế hoạch test) trước khi code.
 | CF-21 | XAUTOCLAIM định kỳ + dead-letter (`ingestion:dead`) sau 3 lần | K | M1 | P1 | S | done |
 | CF-22 | Storage S3-compatible (R2/MinIO/S3) — `STORAGE_TYPE=s3` (đã chạy thử với MinIO) | P I | M1 | P2 | S | done |
 | CF-23 | Re-embed KB khi đổi model (collection mới → swap nguyên tử, dọn collection cũ; chặn sửa nội dung khi đang chạy; huỷ/thử lại) | P K W | M2 | P2 | L | done |
-| CF-24 | Metadata tài liệu + filter khi truy vấn | P K W | M3 | P2 | M | todo |
+| CF-24 | Metadata tài liệu + filter khi truy vấn — P, K xong (`DocumentMetadataIntegrationTest`, `test_document_filter.py`; 2026-12-20 sửa filter thiếu ở nhánh sparse); còn UI W (sửa metadata, badge, mục lọc ở form trợ lý) | P K W | M3 | P2 | M | doing |
 | CF-25 | Docling/OCR + table-aware retrieval | K | M3 | P2 | L | todo |
 | CF-26 | Connector: URL/sitemap, Google Drive, Notion | P K | M4 | P3 | L | todo |
 | CF-27 | Dựng lại Qdrant: "lập chỉ mục lại cả kho/toàn bộ" qua platform-api (chunks không lưu vector → phải embed lại bằng key của platform) | P K W | M1 | P2 | S | done |
@@ -72,8 +72,8 @@ kế hoạch test) trước khi code.
 | Mã | Task | Repo | M | P | E | Status |
 |---|---|---|---|---|---|---|
 | CF-50 | OpenTelemetry + log JSON có trace_id — đã kiểm chứng với Jaeger (`compose.observability.yaml`) | P K | M1 | P2 | M | done |
-| CF-51 | CI GitHub Actions cho 3 service + build/push image + E2E compose — đã viết workflow, chờ chạy lần đầu trên GitHub | P K W I | M1 | P1 | M | doing |
-| CF-52 | Renovate (`renovate.json` mỗi repo; cần cài Renovate GitHub App) | P K W I | M1 | P3 | S | done |
+| CF-51 | CI GitHub Actions cho 3 service + build/push image + E2E compose — workflow đã chuyển lên `.github/workflows/` ở gốc (ADR-0009), chờ chạy lần đầu trên GitHub | P K W I | M1 | P1 | M | doing |
+| CF-52 | Renovate (một `renovate.json` ở gốc monorepo, ADR-0009; cần cài Renovate GitHub App) | P K W I | M1 | P3 | S | done |
 | CF-53 | Helm chart / Kubernetes | I | M5 | P3 | L | todo |
 | CF-54 | Backup/restore Postgres + tệp + Qdrant (`scripts/backup.sh`, `restore.sh`) — đã diễn tập khôi phục 2026-12-05 | I | M1 | P1 | S | done |
 | CF-55 | Caddy production (TLS tự động, header bảo mật) — đã chạy thử với `localhost` (CA nội bộ, HSTS/CSP/HTTP3, IP thật qua 2 tầng proxy); còn chờ cấp chứng chỉ ACME với domain thật | I W | M1 | P2 | S | doing |

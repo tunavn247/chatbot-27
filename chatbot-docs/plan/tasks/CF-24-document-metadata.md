@@ -99,13 +99,16 @@ Chat có thể dùng metadata cũ vài giây sau khi sửa (eventual consistency
 
 ## Tiêu chí chấp nhận
 
-- [ ] OWNER/ADMIN đặt/sửa/xoá metadata (khi tải lên và sau đó); MEMBER 403; workspace khác 404; dữ liệu sai → 400 có mã.
-- [ ] Ingestion spec mang metadata; READY với version cũ ⇒ có job đồng bộ.
-- [ ] Sửa metadata ⇒ job `document_metadata` sau commit; engine cập nhật `indexed_documents` + payload Qdrant.
-- [ ] Re-embed ghi cùng payload metadata.
-- [ ] Trợ lý có bộ lọc ⇒ `ChatRequest.retrieval.documentFilter` đúng; không có ⇒ `null`.
-- [ ] Engine áp bộ lọc cho dense, sparse, nạp chunk và neighbor expansion; không lọc ⇒ không đổi truy vấn.
-- [ ] Eval mock trước/sau không đổi.
+Đối chiếu 2026-12-20 (`./mvnw verify`, `pytest`, eval mock): platform-api + knowledge-engine đạt; UI studio-web chưa có.
+
+- [x] OWNER/ADMIN đặt/sửa/xoá metadata (khi tải lên và sau đó); MEMBER 403; workspace khác 404; dữ liệu sai → 400 có mã.
+- [x] Ingestion spec mang metadata; READY với version cũ ⇒ có job đồng bộ.
+- [x] Sửa metadata ⇒ job `document_metadata` sau commit; engine cập nhật `indexed_documents` + payload Qdrant.
+- [x] Re-embed ghi cùng payload metadata.
+- [x] Trợ lý có bộ lọc ⇒ `ChatRequest.retrieval.documentFilter` đúng; không có ⇒ `null`.
+- [x] Engine áp bộ lọc cho dense, sparse, nạp chunk và neighbor expansion; không lọc ⇒ không đổi truy vấn.
+  (2026-12-20: retriever truyền `None` cho nhánh sparse — test retriever đỏ — đã sửa.)
+- [x] Eval mock trước/sau không đổi (2026-12-20: bằng baseline `quy-che-noi-bo-mock.json`, 0pp mọi nhóm).
 - [ ] UI sửa metadata, hiển thị badge, lọc danh sách; form trợ lý có mục lọc.
 
 ## Kế hoạch test
