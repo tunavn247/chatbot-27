@@ -2,6 +2,7 @@ package com.tuna.chatbot.platform.usage;
 
 import com.tuna.chatbot.platform.assistant.AssistantService;
 import com.tuna.chatbot.platform.assistant.AssistantService.AssistantView;
+import com.tuna.chatbot.platform.audit.AuditLog;
 import com.tuna.chatbot.platform.conversation.ConversationUsageQueries;
 import com.tuna.chatbot.platform.conversation.ConversationUsageQueries.UsageGrouping;
 import com.tuna.chatbot.platform.conversation.ConversationUsageQueries.UsageRow;
@@ -100,16 +101,19 @@ public class UsageService {
     private final ModelPriceRepository prices;
     private final AssistantService assistants;
     private final IdentityService identity;
+    private final AuditLog audit;
 
     public UsageService(
             ConversationUsageQueries usage,
             ModelPriceRepository prices,
             AssistantService assistants,
-            IdentityService identity) {
+            IdentityService identity,
+            AuditLog audit) {
         this.usage = usage;
         this.prices = prices;
         this.assistants = assistants;
         this.identity = identity;
+        this.audit = audit;
     }
 
     // ------------------------------------------------------------------ usage
@@ -262,7 +266,18 @@ public class UsageService {
                 command.inputPerMtok().setScale(UsageTally.SCALE, RoundingMode.HALF_UP),
                 command.outputPerMtok().setScale(UsageTally.SCALE, RoundingMode.HALF_UP),
                 currency);
-        return view(prices.saveAndFlush(price));
+        PriceView view = view(prices.saveAndFlush(price));
+        // CF-45: model nằm trong details (không phải id) — giá là dữ liệu cấu hình, không nhạy cảm.
+        audit.record(
+                workspaceId,
+                "usage.price_set",
+                null,
+                Map.of(
+                        "model", view.model(),
+                        "inputPerMtok", view.inputPerMtok().toPlainString(),
+                        "outputPerMtok", view.outputPerMtok().toPlainString(),
+                        "currency", view.currency()));
+        return view;
     }
 
     @Transactional
@@ -272,6 +287,7 @@ public class UsageService {
         }
         ModelPrice price = prices.findByWorkspaceIdAndModel(workspaceId, model.strip())
                 .orElseThrow(() -> ApiException.notFound("giá của model"));
+        audit.record(workspaceId, "usage.price_deleted", null, Map.of("model", price.getModel()));
         prices.delete(price);
     }
 

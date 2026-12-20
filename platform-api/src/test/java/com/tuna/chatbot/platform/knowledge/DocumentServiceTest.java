@@ -9,6 +9,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.tuna.chatbot.platform.audit.AuditLog;
 import com.tuna.chatbot.platform.engine.EngineClient;
 import com.tuna.chatbot.platform.knowledge.DocumentService.ReindexResult;
 import com.tuna.chatbot.platform.knowledge.domain.Document;
@@ -69,7 +70,8 @@ class DocumentServiceTest {
                 mock(FileStorage.class),
                 mock(ProviderConnectionService.class),
                 mock(EngineClient.class),
-                events);
+                events,
+                mock(AuditLog.class));
         Document ready = document(ws, kb, Document.Status.READY);
         Document failed = document(ws, kb, Document.Status.FAILED);
         List<Document> all = List.of(
@@ -96,7 +98,8 @@ class DocumentServiceTest {
                 mock(FileStorage.class),
                 mock(ProviderConnectionService.class),
                 mock(EngineClient.class),
-                mock(ApplicationEventPublisher.class));
+                mock(ApplicationEventPublisher.class),
+                mock(AuditLog.class));
 
         assertThatThrownBy(() -> service.reindexKnowledgeBase(UUID.randomUUID(), UUID.randomUUID()))
                 .isInstanceOf(ApiException.class);

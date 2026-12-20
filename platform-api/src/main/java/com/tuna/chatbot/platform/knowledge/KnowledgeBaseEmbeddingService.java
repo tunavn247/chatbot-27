@@ -1,5 +1,6 @@
 package com.tuna.chatbot.platform.knowledge;
 
+import com.tuna.chatbot.platform.audit.AuditLog;
 import com.tuna.chatbot.platform.engine.EngineContracts.EmbeddingSpec;
 import com.tuna.chatbot.platform.engine.EngineContracts.EmbeddingState;
 import com.tuna.chatbot.platform.engine.EngineContracts.ReembedSpec;
@@ -13,7 +14,9 @@ import com.tuna.chatbot.platform.knowledge.internal.ReembedQueue.PurgeQueued;
 import com.tuna.chatbot.platform.knowledge.internal.ReembedQueue.ReembedQueued;
 import com.tuna.chatbot.platform.provider.ProviderConnectionService;
 import com.tuna.chatbot.platform.shared.error.ApiException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,18 +51,21 @@ public class KnowledgeBaseEmbeddingService {
     private final ProviderConnectionService providers;
     private final KnowledgeBaseService views;
     private final ApplicationEventPublisher events;
+    private final AuditLog audit;
 
     public KnowledgeBaseEmbeddingService(
             KnowledgeBaseRepository knowledgeBases,
             DocumentRepository documents,
             ProviderConnectionService providers,
             KnowledgeBaseService views,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            AuditLog audit) {
         this.knowledgeBases = knowledgeBases;
         this.documents = documents;
         this.providers = providers;
         this.views = views;
         this.events = events;
+        this.audit = audit;
     }
 
     static ApiException reembedInProgress() {
@@ -88,6 +94,18 @@ public class KnowledgeBaseEmbeddingService {
         EmbeddingTarget previousTarget = kb.pendingEmbedding(); // đích FAILED trước đó (nếu có) bị thay thế
 
         long ready = documents.countByKnowledgeBaseIdAndStatusIn(kb.getId(), List.of(Document.Status.READY));
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("fromModel", current.model());
+        details.put("fromDimensions", current.dimensions());
+        details.put("toModel", model);
+        details.put("toDimensions", dimensions);
+        details.put("connectionChanged", !current.connectionId().equals(c.embeddingConnectionId()));
+        details.put("reembedDocuments", ready == 0 || current.sameSpace(model, dimensions) ? 0 : ready);
+        audit.record(
+                workspaceId,
+                "knowledge_base.embedding_changed",
+                KnowledgeBaseService.target(kb.getId(), kb.getName()),
+                details);
         if (ready == 0 || current.sameSpace(model, dimensions)) {
             kb.switchEmbedding(c.embeddingConnectionId(), model, dimensions);
             if (!current.sameSpace(model, dimensions)) {
@@ -122,6 +140,11 @@ public class KnowledgeBaseEmbeddingService {
         requireNoDocumentsInFlight(kb);
         long ready = documents.countByKnowledgeBaseIdAndStatusIn(kb.getId(), List.of(Document.Status.READY));
         UUID reembedId = kb.restartReembed(Math.toIntExact(ready));
+        audit.record(
+                workspaceId,
+                "knowledge_base.reembed_retried",
+                KnowledgeBaseService.target(kb.getId(), kb.getName()),
+                Map.of("documents", ready));
         events.publishEvent(new ReembedQueued(kb.getId(), reembedId));
         return views.view(workspaceId, kb);
     }
@@ -135,6 +158,11 @@ public class KnowledgeBaseEmbeddingService {
             throw ApiException.conflict("no_pending_embedding", "Kho không có lần đổi embedding nào đang chờ");
         }
         kb.clearReembed();
+        audit.record(
+                workspaceId,
+                "knowledge_base.reembed_cancelled",
+                KnowledgeBaseService.target(kb.getId(), kb.getName()),
+                Map.of("model", pending.model(), "dimensions", pending.dimensions()));
         purge(kb, pending);
         log.info("Kho {} huỷ đổi embedding sang {}/{}", kb.getId(), pending.model(), pending.dimensions());
         return views.view(workspaceId, kb);

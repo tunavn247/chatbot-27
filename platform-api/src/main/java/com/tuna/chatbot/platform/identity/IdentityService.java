@@ -1,5 +1,8 @@
 package com.tuna.chatbot.platform.identity;
 
+import com.tuna.chatbot.platform.audit.AuditActor;
+import com.tuna.chatbot.platform.audit.AuditLog;
+import com.tuna.chatbot.platform.audit.AuditTarget;
 import com.tuna.chatbot.platform.identity.domain.PasswordResetToken;
 import com.tuna.chatbot.platform.identity.domain.RefreshToken;
 import com.tuna.chatbot.platform.identity.domain.User;
@@ -60,6 +63,7 @@ public class IdentityService {
     private final Mailer mailer;
     private final MailProperties links;
     private final IdentityProperties identityProperties;
+    private final AuditLog audit;
     private final SecureRandom random = new SecureRandom();
 
     public IdentityService(
@@ -72,7 +76,8 @@ public class IdentityService {
             PasswordResetTokenRepository resetTokens,
             Mailer mailer,
             MailProperties links,
-            IdentityProperties identityProperties) {
+            IdentityProperties identityProperties,
+            AuditLog audit) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.workspaceService = workspaceService;
@@ -83,6 +88,12 @@ public class IdentityService {
         this.mailer = mailer;
         this.links = links;
         this.identityProperties = identityProperties;
+        this.audit = audit;
+    }
+
+    /** CF-45: ghi nhật ký với người thao tác tường minh (luồng đăng nhập/đăng ký chưa có JWT). */
+    private void audit(User user, UUID workspaceId, String action, Map<String, ?> details) {
+        audit.record(new AuditActor(user.getId(), user.getEmail()), workspaceId, action, null, details);
     }
 
     @Transactional
@@ -94,6 +105,12 @@ public class IdentityService {
         User user = users.save(new User(normalized, passwordEncoder.encode(password), displayName.trim()));
         Membership membership =
                 workspaceService.createPersonalWorkspace(user.getId(), "Workspace của " + user.getDisplayName());
+        audit.record(
+                new AuditActor(user.getId(), user.getEmail()),
+                membership.workspaceId(),
+                "workspace.created",
+                AuditTarget.of("workspace", membership.workspaceId(), membership.workspaceName()),
+                Map.of());
         return startSession(user, membership, Ids.newId());
     }
 
@@ -102,7 +119,9 @@ public class IdentityService {
         User user = users.findByEmailIgnoreCase(email.trim())
                 .filter(u -> passwordEncoder.matches(password, u.getPasswordHash()))
                 .orElseThrow(() -> ApiException.unauthorized("invalid_credentials", "Email hoặc mật khẩu không đúng"));
-        return startSession(user, membershipOf(user), Ids.newId());
+        Membership membership = membershipOf(user);
+        audit(user, membership.workspaceId(), "auth.login", Map.of());
+        return startSession(user, membership, Ids.newId());
     }
 
     /**
@@ -171,6 +190,7 @@ public class IdentityService {
                 familyId = current.get().getFamilyId();
             }
         }
+        audit(user, membership.workspaceId(), "auth.workspace_switched", Map.of());
         return startSession(user, membership, familyId);
     }
 
@@ -193,6 +213,7 @@ public class IdentityService {
         }
         setPassword(user, newPassword);
         Membership membership = workspaceService.membership(userId, workspaceId).orElseGet(() -> membershipOf(user));
+        audit(user, membership.workspaceId(), "auth.password_changed", Map.of());
         return startSession(user, membership, Ids.newId());
     }
 
