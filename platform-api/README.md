@@ -23,6 +23,7 @@ virtual threads · Testcontainers 2
 | `conversation` | hội thoại, tin nhắn, feedback, relay chat SSE |
 | `usage` | CF-15: `/api/v1/usage/*` — tổng hợp token & chi phí ước tính (bảng giá model do quản trị viên nhập); CF-16: hạn mức token / tháng (`/usage/quota`, bộ đếm `usage_counters`) |
 | `audit` | CF-45: nhật ký thao tác quản trị `/api/v1/audit-events` — `AuditLog.record` gọi trong transaction của module khác; chỉ phụ thuộc `shared` |
+| `apikey` | CF-60: khoá API tích hợp `/api/v1/api-keys` + API công khai `/api/public/v1` (chain bảo mật riêng); cài `ApiKeyAuthenticator` của `shared`, chat qua `ConversationService` |
 
 Phụ thuộc một chiều: `identity → workspace`; `provider → engine`; `knowledge → provider, engine`;
 `assistant → provider, knowledge`; `conversation → assistant, knowledge, provider, engine`;

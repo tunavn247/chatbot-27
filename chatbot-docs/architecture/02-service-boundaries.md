@@ -15,6 +15,8 @@ chạm vào `internal`/`infrastructure`. `ModularityTests` (Spring Modulith) th�
 | `assistant` | Trợ lý, cấu hình retrieval, liên kết KB | `assistants`, `assistant_knowledge_bases` |
 | `conversation` | Hội thoại, tin nhắn, chat SSE proxy, feedback; API chỉ-đọc tổng hợp token (`ConversationUsageQueries`) | `conversations`, `messages`, `message_feedback` |
 | `usage` | CF-15: dashboard usage & chi phí, bảng giá model (đọc usage qua `ConversationUsageQueries`, tên qua `AssistantService`/`IdentityService`) | `model_prices` |
+| `audit` | CF-45: nhật ký thao tác quản trị (`AuditLog.record` gọi trong transaction của module khác), giữ hạn | `audit_events` |
+| `apikey` | CF-60: khoá API tích hợp, API công khai `/api/public/v1` (chat qua `ConversationService`), cài `ApiKeyAuthenticator` cho `shared` | `api_keys` |
 | `engine` | Client HTTP tới knowledge-engine (hạ tầng dùng chung, không nghiệp vụ) | — |
 | `shared` | Cấu hình, security, lỗi (RFC 9457), crypto, web | — |
 

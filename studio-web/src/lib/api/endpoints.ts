@@ -31,6 +31,9 @@ import type {
   ModelPriceInput,
   TokenQuota,
   AuditPage,
+  ApiKey,
+  ApiKeyInput,
+  CreatedApiKey,
   AuditQuery,
   UsageBreakdown,
   UsageDaily,
@@ -154,6 +157,13 @@ export const conversationApi = {
 }
 
 /** CF-45: nhật ký thao tác quản trị (OWNER/ADMIN), mới nhất trước, phân trang con trỏ. */
+/** CF-60: khoá API (OWNER/ADMIN). */
+export const apiKeyApi = {
+  list: () => api<ApiKey[]>(`${V1}/api-keys`),
+  create: (input: ApiKeyInput) => api<CreatedApiKey>(`${V1}/api-keys`, { body: input }),
+  revoke: (id: string) => api<void>(`${V1}/api-keys/${id}`, { method: 'DELETE' }),
+}
+
 export const auditApi = {
   list: (query: AuditQuery) => {
     const params = new URLSearchParams()

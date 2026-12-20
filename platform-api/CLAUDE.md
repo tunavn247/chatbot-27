@@ -16,7 +16,8 @@ export JAVA_HOME="C:/Program Files/Java/jdk-25"     # máy dev Windows (Git Bash
 ## Quy tắc bất biến
 - Module chỉ dùng type ở **package gốc** của module khác (`ModularityTests` phải xanh). Repository/entity nằm trong
   `internal`/`domain` — không dùng chéo module.
-- `workspaceId` luôn lấy từ JWT (`CurrentUser`), không bao giờ từ body/path. Mọi query lọc theo workspace.
+- `workspaceId` luôn lấy từ JWT (`CurrentUser`) — hoặc từ khoá API (`ApiKeyPrincipal`, chỉ ở `/api/public/**`, CF-60) —
+  không bao giờ từ body/path. Mọi query lọc theo workspace.
 - API key chỉ được giải mã trong `ProviderConnectionService` (và `ProviderSecretRotation` để mã hoá lại — CF-42) và
   chỉ đi ra trong `ProviderSpec` gửi engine.
   Response chỉ có `apiKeyHint` / `hasApiKey` / tên header. Không log `ProviderSpec.apiKey`.

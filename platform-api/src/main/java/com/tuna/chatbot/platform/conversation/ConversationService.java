@@ -60,6 +60,27 @@ public class ConversationService {
             Set.of(Message.Status.COMPLETED, Message.Status.FALLBACK);
     private static final TypeReference<List<Object>> JSON_LIST = new TypeReference<>() {};
 
+    /**
+     * CF-60: ai đang chat — người dùng (JWT) hoặc khoá API, đúng một trong {@code userId}/{@code apiKeyId}. Hội thoại
+     * chỉ mở lại được bởi đúng chủ của nó.
+     */
+    public record ChatCaller(UUID workspaceId, UUID userId, UUID apiKeyId) {
+
+        public ChatCaller {
+            if (workspaceId == null || (userId == null) == (apiKeyId == null)) {
+                throw new IllegalArgumentException("ChatCaller cần workspace và đúng một chủ thể");
+            }
+        }
+
+        public static ChatCaller of(CurrentUser user) {
+            return new ChatCaller(user.workspaceId(), user.userId(), null);
+        }
+
+        public static ChatCaller apiKey(UUID workspaceId, UUID apiKeyId) {
+            return new ChatCaller(workspaceId, null, apiKeyId);
+        }
+    }
+
     /** Kết quả chuẩn bị một lượt chat — đã lưu tin nhắn của user. */
     public record PreparedChat(
             UUID workspaceId, UUID conversationId, UUID userMessageId, ChatRequest request, boolean newConversation) {}
@@ -130,7 +151,12 @@ public class ConversationService {
 
     @Transactional
     public PreparedChat prepare(CurrentUser user, UUID assistantId, UUID conversationId, String text) {
-        UUID ws = user.workspaceId();
+        return prepare(ChatCaller.of(user), assistantId, conversationId, text);
+    }
+
+    @Transactional
+    public PreparedChat prepare(ChatCaller caller, UUID assistantId, UUID conversationId, String text) {
+        UUID ws = caller.workspaceId();
         AssistantSnapshot assistant = assistants.snapshot(ws, assistantId);
         String query = text.strip();
         // CF-16: từ chối trước khi ghi gì (hạn mức token…); trợ lý lạ vẫn ra 404 trước.
@@ -139,10 +165,11 @@ public class ConversationService {
         Conversation conversation;
         List<HistoryMessage> history;
         if (conversationId == null) {
-            conversation = conversations.save(new Conversation(ws, assistantId, user.userId(), title(query)));
+            conversation = conversations.save(
+                    new Conversation(ws, assistantId, caller.userId(), caller.apiKeyId(), title(query)));
             history = List.of();
         } else {
-            conversation = requireConversation(user, conversationId);
+            conversation = requireConversation(caller, conversationId);
             if (!conversation.getAssistantId().equals(assistantId)) {
                 throw ApiException.badRequest("assistant_mismatch", "Hội thoại thuộc trợ lý khác");
             }
@@ -345,8 +372,13 @@ public class ConversationService {
     // ------------------------------------------------------------------ helpers
 
     Conversation requireConversation(CurrentUser user, UUID id) {
-        return conversations
-                .findByIdAndWorkspaceIdAndUserId(id, user.workspaceId(), user.userId())
+        return requireConversation(ChatCaller.of(user), id);
+    }
+
+    private Conversation requireConversation(ChatCaller caller, UUID id) {
+        return (caller.userId() != null
+                        ? conversations.findByIdAndWorkspaceIdAndUserId(id, caller.workspaceId(), caller.userId())
+                        : conversations.findByIdAndWorkspaceIdAndApiKeyId(id, caller.workspaceId(), caller.apiKeyId()))
                 .orElseThrow(() -> ApiException.notFound("hội thoại"));
     }
 

@@ -470,3 +470,27 @@ export interface ModelPriceInput {
   outputPerMtok: number
   currency: string
 }
+
+/** CF-60: khoá API cho tích hợp — danh sách không bao giờ chứa bí mật. */
+export interface ApiKey {
+  id: string
+  name: string
+  prefix: string
+  assistantId: string
+  assistantName: string | null
+  createdAt: string
+  lastUsedAt: string | null
+  revokedAt: string | null
+  createdBy: string | null
+}
+
+/** `secret` chỉ có trong response tạo khoá. */
+export interface CreatedApiKey {
+  apiKey: ApiKey
+  secret: string
+}
+
+export interface ApiKeyInput {
+  name: string
+  assistantId: string
+}

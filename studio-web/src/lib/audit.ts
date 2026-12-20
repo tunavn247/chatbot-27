@@ -7,6 +7,7 @@ export const AUDIT_CATEGORIES: { key: string; label: string }[] = [
   { key: 'knowledge_base', label: 'Kho tài liệu' },
   { key: 'document', label: 'Tài liệu' },
   { key: 'assistant', label: 'Trợ lý' },
+  { key: 'api_key', label: 'Khoá API' },
   { key: 'member', label: 'Thành viên' },
   { key: 'invitation', label: 'Lời mời' },
   { key: 'usage', label: 'Bảng giá & hạn mức' },
@@ -42,6 +43,8 @@ const ACTION_LABELS: Record<string, string> = {
   'assistant.created': 'Tạo trợ lý',
   'assistant.updated': 'Sửa trợ lý',
   'assistant.deleted': 'Xoá trợ lý',
+  'api_key.created': 'Tạo khoá API',
+  'api_key.revoked': 'Thu hồi khoá API',
   'usage.price_set': 'Đặt giá model',
   'usage.price_deleted': 'Xoá giá model',
   'usage.quota_set': 'Đổi hạn mức token',
@@ -127,6 +130,10 @@ export function describeDetails(event: Pick<AuditEvent, 'action' | 'details'>): 
       return `${str(d.model) ?? '?'}: vào ${str(d.inputPerMtok) ?? '?'} · ra ${str(d.outputPerMtok) ?? '?'} ${str(d.currency) ?? ''} / 1 triệu token`.trim()
     case 'usage.price_deleted':
       return str(d.model) ?? ''
+    case 'api_key.created':
+      return `trợ lý ${str(d.assistantName) ?? '?'} · tcb_${str(d.prefix) ?? '?'}…`
+    case 'api_key.revoked':
+      return `tcb_${str(d.prefix) ?? '?'}…`
     case 'knowledge_base.embedding_changed': {
       const text = `${str(d.fromModel) ?? '?'} (${num(d.fromDimensions) ?? '?'}) → ${str(d.toModel) ?? '?'} (${num(d.toDimensions) ?? '?'})`
       const docs = num(d.reembedDocuments)

@@ -1,5 +1,6 @@
 package com.tuna.chatbot.platform.usage;
 
+import com.tuna.chatbot.platform.apikey.ApiKeyService;
 import com.tuna.chatbot.platform.assistant.AssistantService;
 import com.tuna.chatbot.platform.assistant.AssistantService.AssistantView;
 import com.tuna.chatbot.platform.audit.AuditLog;
@@ -102,18 +103,21 @@ public class UsageService {
     private final AssistantService assistants;
     private final IdentityService identity;
     private final AuditLog audit;
+    private final ApiKeyService apiKeys;
 
     public UsageService(
             ConversationUsageQueries usage,
             ModelPriceRepository prices,
             AssistantService assistants,
             IdentityService identity,
-            AuditLog audit) {
+            AuditLog audit,
+            ApiKeyService apiKeys) {
         this.usage = usage;
         this.prices = prices;
         this.assistants = assistants;
         this.identity = identity;
         this.audit = audit;
+        this.apiKeys = apiKeys;
     }
 
     // ------------------------------------------------------------------ usage
@@ -212,6 +216,8 @@ public class UsageService {
         return usage.aggregate(workspaceId, period.start(), period.endExclusive(), grouping, period.zone());
     }
 
+    private static final String API_KEY_PREFIX = "api-key:";
+
     /** key → {label, detail}. Id trợ lý/người dùng lấy từ hội thoại của chính workspace. */
     private Function<String, String[]> labeler(UUID workspaceId, Dimension dimension, Set<String> keys) {
         return switch (dimension) {
@@ -222,9 +228,22 @@ public class UsageService {
                 yield key -> new String[] {names.getOrDefault(key, "Trợ lý đã xoá"), null};
             }
             case USER -> {
-                Map<UUID, UserInfo> users =
-                        identity.users(keys.stream().map(UUID::fromString).toList());
+                // CF-60: hội thoại qua khoá API có key "api-key:<id>" (xem ConversationUsageQueries.USER).
+                Map<UUID, UserInfo> users = identity.users(keys.stream()
+                        .filter(k -> !k.startsWith(API_KEY_PREFIX))
+                        .map(UUID::fromString)
+                        .toList());
+                Map<UUID, String> keyNames = apiKeys.names(
+                        workspaceId,
+                        keys.stream()
+                                .filter(k -> k.startsWith(API_KEY_PREFIX))
+                                .map(k -> UUID.fromString(k.substring(API_KEY_PREFIX.length())))
+                                .toList());
                 yield key -> {
+                    if (key.startsWith(API_KEY_PREFIX)) {
+                        String name = keyNames.get(UUID.fromString(key.substring(API_KEY_PREFIX.length())));
+                        return new String[] {"API · " + (name == null ? "khoá đã xoá" : name), "Khoá API"};
+                    }
                     UserInfo user = users.get(UUID.fromString(key));
                     return user == null
                             ? new String[] {"Người dùng đã xoá", null}

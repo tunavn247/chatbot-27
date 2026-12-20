@@ -44,6 +44,7 @@ public class AuditLog {
             "knowledge_base",
             "document",
             "assistant",
+            "api_key",
             "usage");
 
     public static final int DEFAULT_LIMIT = 50;

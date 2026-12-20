@@ -188,6 +188,17 @@ abstract class IntegrationTestSupport {
                         List.of(kb)),
                 201));
         ids.put("assistants", assistant);
+        // CF-60: khoá API mang MARKER trong tên.
+        ids.put(
+                "api-keys",
+                json.readTree(postJson(
+                                owner,
+                                "/api/v1/api-keys",
+                                Map.of("name", MARKER + "-key", "assistantId", assistant),
+                                201))
+                        .get("apiKey")
+                        .get("id")
+                        .asString());
 
         doAnswer(inv -> {
                     Predicate<SseEvent> listener = inv.getArgument(1);

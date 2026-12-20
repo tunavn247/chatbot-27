@@ -47,6 +47,17 @@
 - Key giải mã chỉ tồn tại trong bộ nhớ khi dựng `ProviderSpec` gửi engine qua mạng nội bộ; engine không lưu,
   không log. Job ingest trong Redis **chỉ chứa `document_id`** — worker lấy spec qua API nội bộ.
 
+## Khoá API tích hợp (CF-60)
+
+- Khoá `tcb_<prefix>_<256 bit base64url>`, sinh bằng `SecureRandom`; DB chỉ giữ SHA-256 (khoá ngẫu nhiên đủ entropy nên
+  không cần bcrypt), so khớp hằng thời gian; bí mật chỉ trả **một lần** lúc tạo, không log, không vào nhật ký.
+- Phạm vi hẹp: một khoá = một trợ lý trong một workspace, chỉ `/api/public/v1` (chat + đọc tên trợ lý). Không quản trị,
+  không đọc tài liệu, không đọc hội thoại của người dùng.
+- Chain Spring Security riêng (`@Order(1)`, `securityMatcher("/api/public/**")`): không JWT, không CORS, stateless. Rate
+  limit theo khoá; hạn mức token workspace vẫn áp.
+- Thu hồi tức thì (`revoked_at`, kiểm mỗi request). Chỉ OWNER/ADMIN tạo/thu hồi; ghi `api_key.created/revoked`.
+- Chưa có: hạn dùng tự hết, giới hạn IP nguồn, khoá công khai theo origin cho widget (CF-61).
+
 ## Service-to-service
 
 - Header `X-Service-Token` so sánh constant-time; `/internal/**` chỉ mở trên mạng `internal` của Compose,
