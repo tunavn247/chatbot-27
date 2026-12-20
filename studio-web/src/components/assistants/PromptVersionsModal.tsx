@@ -171,15 +171,11 @@ function ExperimentPanel({
         >
           Giữ A
         </Button>
-        <span className="ml-auto flex items-center gap-2 text-sm text-slate-600">
+        <span className="ml-auto flex items-center gap-2 whitespace-nowrap text-sm text-slate-600">
           <label htmlFor="ab-percent-current">B nhận</label>
-          <Input
-            id="ab-percent-current"
-            className="w-16"
-            inputMode="numeric"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-          />
+          <span className="w-16">
+            <Input id="ab-percent-current" inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value)} />
+          </span>
           %
           <Button
             variant="secondary"
@@ -307,13 +303,9 @@ function VersionRow({
           }}
         >
           <label htmlFor={percentId}>Phiên bản {v.version} (B) nhận</label>
-          <Input
-            id={percentId}
-            className="w-16"
-            inputMode="numeric"
-            value={percent}
-            onChange={(e) => onPercent(e.target.value)}
-          />
+          <span className="w-16">
+            <Input id={percentId} inputMode="numeric" value={percent} onChange={(e) => onPercent(e.target.value)} />
+          </span>
           <span>% hội thoại mới, còn lại dùng phiên bản đang dùng (A).</span>
           <Button type="submit" disabled={percentValue === null} loading={starting}>
             Bắt đầu
