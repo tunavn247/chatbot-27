@@ -31,6 +31,8 @@ erDiagram
   knowledge_bases ||--o{ assistant_knowledge_bases : ""
   assistants ||--o{ conversations : ""
   users ||--o{ conversations : ""
+  assistants ||--o{ api_keys : ""
+  api_keys ||--o{ conversations : ""
   conversations ||--o{ messages : ""
   messages ||--o| message_feedback : ""
   workspaces ||--o{ model_prices : ""
@@ -51,7 +53,7 @@ erDiagram
 | `knowledge_bases` | id, workspace_id, name, description, embedding_connection_id, embedding_model, embedding_dimensions, chunk_size, chunk_overlap · CF-23 (V6) đổi embedding: pending_embedding_connection_id (FK RESTRICT), pending_embedding_model, pending_embedding_dimensions (đích), reembed_id (mã lần chạy — callback lệch mã ⇒ 409), reembed_status (`RUNNING`/`FAILED`, NULL = không chờ), reembed_done/reembed_total (số tài liệu), reembed_error, reembed_started_at, reembed_updated_at · CHECK: pending_* + reembed_id cùng NULL hoặc cùng có |
 | `documents` | id, workspace_id, knowledge_base_id, filename, content_type, size_bytes, sha256, storage_key, status, chunk_count, error, ingested_at · unique (knowledge_base_id, sha256) · CF-24 (V9): doc_type (1–50 ký tự, giữ cách viết), tags (`TEXT[]`, ≤ 20, đã chuẩn hoá lowercase), effective_from/effective_to (`DATE`, CHECK from ≤ to), metadata_version (tăng mỗi lần sửa) |
 | `assistants` | id, workspace_id, name, description, system_prompt, chat_connection_id, chat_model, temperature, max_tokens, reasoning_effort, answer_mode, fallback_message, top_k, score_threshold, neighbor_window, rerank_connection_id, rerank_model, backup_connection_id + backup_chat_model (CF-13, V5: provider dự phòng — cùng null hoặc cùng có, FK `ON DELETE RESTRICT`) · CF-24 (V9) bộ lọc tài liệu: filter_tags, filter_doc_types (`TEXT[]`, ≤ 20, any-of), filter_effective_only (rỗng + FALSE = không lọc) |
-| `conversations` | id, workspace_id, assistant_id, user_id, title, updated_at |
+| `conversations` | id, workspace_id, assistant_id, user_id (NULL khi qua khoá API), api_key_id (CF-60), title, updated_at · CHECK đúng một chủ |
 | `messages` | id, conversation_id, workspace_id, role, content, status (`COMPLETED/FALLBACK/FAILED/CANCELLED`), sources_json, citations_json (JSONB — CF-63, V7), model, input_tokens, output_tokens, latency_ms, run_id, trace_json (CF-34, V2) |
 | `message_feedback` | message_id, workspace_id, user_id, rating (`UP/DOWN`), comment |
 | `model_prices` | CF-15 (V8, module `usage`): id, workspace_id, model (1–200 ký tự, khớp đúng `messages.model`), input_per_mtok + output_per_mtok (`NUMERIC(13,6)` ≥ 0 — giá / 1 triệu token, quản trị viên tự nhập, **không** hard-code giá nhà cung cấp), currency (`[A-Z]{3}`, mặc định `USD`), created_at, updated_at · unique (workspace_id, model) |
@@ -75,6 +77,12 @@ ghi), action (`^[a-z_]+\.[a-z_]+$`), target_type, target_id, details `JSONB`, ip
 (workspace_id, id DESC), (workspace_id, action, id DESC), (created_at) cho job giữ hạn. Ghi bằng JDBC trong cùng
 transaction với thay đổi (`AuditLog.record`, `MANDATORY`, flush JPA trước). Chỉ thêm; job hằng ngày xoá bản ghi cũ hơn
 `AUDIT_RETENTION` (mặc định 365 ngày).
+
+CF-60 (V12, module `apikey`): `api_keys` — id, workspace_id + assistant_id (FK CASCADE: xoá trợ lý ⇒ xoá khoá và hội
+thoại của khoá), name (1–100), prefix (12 ký tự `[a-z0-9]`, UNIQUE — tra cứu + hiển thị), secret_hash (SHA-256 hex của
+cả khoá; **không lưu bí mật**), created_by (không FK), created_at, last_used_at (ghi tối đa mỗi phút), revoked_at.
+`conversations.api_key_id` (FK CASCADE) + `user_id` bỏ NOT NULL + `ck_conversations_owner`: `num_nonnulls(user_id,
+api_key_id) = 1`. Usage theo "người dùng" nhóm hội thoại của khoá thành `api-key:<id>`.
 
 ## DB `knowledge` (sở hữu: knowledge-engine, migrate bằng Alembic)
 

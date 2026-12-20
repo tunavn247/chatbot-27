@@ -68,6 +68,9 @@ Quy ước chung:
 | PUT | `/usage/prices` | CF-15 tạo/cập nhật theo `model` `{model(1–200, trim), inputPerMtok, outputPerMtok, currency?}` → `ModelPrice` · giá 0–1 000 000, ≤ 6 chữ số thập phân; `currency` `[A-Z]{3}` (mặc định `USD`); tối đa 500 dòng/workspace (400 `price_limit_reached`) |
 | GET | `/usage/quota` | CF-16 (OWNER/ADMIN) hạn mức token tháng hiện tại (UTC) → `TokenQuota {period: "YYYY-MM", periodStart, resetsAt, monthlyTokenLimit: number\|null, assistantMessages, inputTokens, outputTokens, usedTokens, remainingTokens: number\|null, exceeded}` — xem **Hạn mức token** bên dưới |
 | PUT | `/usage/quota` | CF-16 `{monthlyTokenLimit: number\|null}` → `TokenQuota` · `null` = bỏ hạn mức; ngoài 1 – 10¹² → 400 `validation_failed` |
+| GET | `/api-keys` | CF-60 (OWNER/ADMIN) → `[ApiKey]` — khoá còn hiệu lực trước. `ApiKey = {id, name, prefix, assistantId, assistantName, createdAt, lastUsedAt, revokedAt, createdBy: email\|null}` — **không bao giờ** có bí mật |
+| POST | `/api-keys` | CF-60 `{name (1–100), assistantId}` → 201 `{apiKey: ApiKey, secret}` — `secret` (`tcb_<prefix>_<43 ký tự>`) chỉ trả **một lần**. Trợ lý workspace khác → 404; ≥ 50 khoá còn hiệu lực → 400 `api_key_limit_reached` |
+| DELETE | `/api-keys/{id}` | CF-60 thu hồi → 204 (idempotent; khoá dùng ngay bị 401) |
 | GET | `/audit-events?category=&actorId=&before=&limit=50` | CF-45 (OWNER/ADMIN) nhật ký thao tác quản trị, mới nhất trước → `{items: [AuditEvent], nextCursor: string\|null}` — xem **Nhật ký hoạt động** bên dưới. Không có endpoint sửa/xoá |
 | DELETE | `/usage/prices?model=` | CF-15 → 204 · thiếu `model` → 400 `invalid_model`; chưa có giá → 404. Tên model ở query/body, không ở path (model có thể chứa `/`, vd. `openai/gpt-4o-mini`) |
 
@@ -90,7 +93,7 @@ thể làm vượt một chút. `remainingTokens = max(0, limit − used)`; `exc
 **Nhật ký hoạt động (CF-45)** — `AuditEvent = {id, createdAt, actor: {id, email} | null, action, targetType, targetId,
 targetLabel, details, ip}`. `action` = `<loại>.<động từ>` (danh sách đầy đủ: `plan/tasks/CF-45-audit-log.md`);
 `category` = phần trước dấu chấm (`workspace`, `auth`, `member`, `invitation`, `provider`, `knowledge_base`, `document`,
-`assistant`, `usage`); `actor` null = hệ thống; `actor.email`, `targetLabel` là ảnh chụp lúc ghi. Phân trang con trỏ:
+`assistant`, `api_key`, `usage`); `actor` null = hệ thống; `actor.email`, `targetLabel` là ảnh chụp lúc ghi. Phân trang con trỏ:
 `before` = `nextCursor` của trang trước (id UUIDv7, ổn định khi có bản ghi mới). `limit` 1–100. 400 `invalid_category` /
 `invalid_limit` / `invalid_cursor`. `details` **không bao giờ** chứa API key, giá trị header, system prompt, nội dung tài
 liệu hay hội thoại — chỉ tên trường đã đổi (`changed`), `apiKeyChanged`, vai trò, model, hạn mức, nhãn phân loại.
@@ -113,6 +116,20 @@ liệu hay hội thoại — chỉ tên trường đã đổi (`changed`), `apiK
 CF-13 `backupConnectionId` + `backupChatModel`: provider dự phòng (tuỳ chọn). Có kết nối mà thiếu model → 400
 `backup_model_required`; trùng hệt kết nối + model chính → 400 `backup_same_as_primary`; kết nối của workspace khác →
 404; chỉ có model mà không có kết nối → bỏ qua (lưu null). Kết nối đang làm dự phòng không xoá được (409).
+
+## 1b. API tích hợp — platform-api `/api/public/v1` (khoá API, CF-60)
+
+Xác thực `Authorization: Bearer tcb_…` (khoá tạo ở trang **API & tích hợp**). Chain bảo mật riêng: JWT không dùng được ở
+đây, khoá không dùng được ở `/api/v1`. **Không CORS** — khoá là bí mật, chỉ gọi từ máy chủ. Thiếu/sai/đã thu hồi ⇒ 401
+`invalid_api_key`. Rate limit chat như `/chat/stream` nhưng đếm theo khoá; hạn mức token (CF-16) áp như chat thường.
+
+| Method | Path | Ghi chú |
+|---|---|---|
+| GET | `/assistant` | `{id, name, description}` của trợ lý gắn với khoá |
+| POST | `/chat` | `{message (1–8000), conversationId?}` → `text/event-stream`, **cùng event** với `/api/v1/chat/stream` (xem SSE chat stream). Hỏi tiếp: gửi `conversationId` từ event `conversation`/`done`. Hội thoại của khoá khác, của người dùng, hay của trợ lý khác ⇒ 404 |
+
+Hội thoại qua khoá thuộc về khoá (`user_id` NULL): không hiện trong `/api/v1/conversations` của ai; dashboard usage theo
+"người dùng" hiện `API · <tên khoá>` (detail `Khoá API`).
 
 ## 2. Internal API — platform-api `/internal/v1` (header `X-Service-Token`)
 
