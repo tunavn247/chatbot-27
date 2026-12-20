@@ -20,6 +20,18 @@ describe('CF-45 nhật ký', () => {
     expect(describeDetails({ action: 'provider.updated', details: { changed: [], apiKeyChanged: false } })).toBe('')
   })
 
+  it('phiên bản prompt và thử nghiệm A/B (CF-37)', () => {
+    expect(actionLabel('assistant.experiment_started')).toBe('Thử nghiệm A/B')
+    expect(describeDetails({ action: 'assistant.prompt_restored', details: { fromVersion: 3, toVersion: 1 } })).toBe('v3 → v1')
+    expect(
+      describeDetails({ action: 'assistant.experiment_started', details: { versionA: 2, versionB: 3, percent: 20 } }),
+    ).toBe('A v2 · B v3 nhận 20% hội thoại mới')
+    expect(describeDetails({ action: 'assistant.experiment_ended', details: { versionB: 3, adopted: true } })).toBe('chọn B v3')
+    expect(describeDetails({ action: 'assistant.experiment_ended', details: { versionB: 3, adopted: false } })).toBe(
+      'giữ A (bỏ v3)',
+    )
+  })
+
   it('vai trò, hạn mức, giá, embedding', () => {
     expect(describeDetails({ action: 'member.role_changed', details: { from: 'MEMBER', to: 'ADMIN' } })).toBe(
       'Thành viên → Quản trị viên',

@@ -40,6 +40,8 @@ import type {
   UsageDimension,
   UsageRange,
   UsageSummary,
+  PromptHistory,
+  PromptVersionStats,
 } from './types'
 
 const V1 = '/api/v1'
@@ -126,6 +128,18 @@ export const assistantApi = {
   create: (input: AssistantInput) => api<Assistant>(`${V1}/assistants`, { body: input }),
   update: (id: string, input: AssistantInput) => api<Assistant>(`${V1}/assistants/${id}`, { method: 'PUT', body: input }),
   remove: (id: string) => api<void>(`${V1}/assistants/${id}`, { method: 'DELETE' }),
+}
+
+/** CF-37: lịch sử system prompt + thử nghiệm A/B. */
+export const promptVersionApi = {
+  history: (assistantId: string) => api<PromptHistory>(`${V1}/assistants/${assistantId}/prompt-versions`),
+  stats: (assistantId: string) => api<PromptVersionStats[]>(`${V1}/assistants/${assistantId}/prompt-versions/stats`),
+  restore: (assistantId: string, versionId: string) =>
+    api<PromptHistory>(`${V1}/assistants/${assistantId}/prompt-versions/${versionId}/restore`, { method: 'POST' }),
+  startExperiment: (assistantId: string, versionId: string, percent: number) =>
+    api<PromptHistory>(`${V1}/assistants/${assistantId}/experiment`, { method: 'PUT', body: { versionId, percent } }),
+  endExperiment: (assistantId: string, adopt: boolean) =>
+    api<PromptHistory>(`${V1}/assistants/${assistantId}/experiment?adopt=${adopt}`, { method: 'DELETE' }),
 }
 
 export const conversationApi = {
