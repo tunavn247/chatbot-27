@@ -1,5 +1,7 @@
 package com.tuna.chatbot.platform.team;
 
+import com.tuna.chatbot.platform.audit.AuditLog;
+import com.tuna.chatbot.platform.audit.AuditTarget;
 import com.tuna.chatbot.platform.identity.IdentityService;
 import com.tuna.chatbot.platform.identity.IdentityService.UserInfo;
 import com.tuna.chatbot.platform.shared.error.ApiException;
@@ -59,6 +61,7 @@ public class TeamService {
     private final InvitationMailer mailer;
     private final TeamProperties properties;
     private final MailProperties links;
+    private final AuditLog audit;
     private final SecureRandom random = new SecureRandom();
 
     public TeamService(
@@ -67,13 +70,15 @@ public class TeamService {
             IdentityService identity,
             InvitationMailer mailer,
             TeamProperties properties,
-            MailProperties links) {
+            MailProperties links,
+            AuditLog audit) {
         this.invitations = invitations;
         this.workspaces = workspaces;
         this.identity = identity;
         this.mailer = mailer;
         this.properties = properties;
         this.links = links;
+        this.audit = audit;
     }
 
     // ------------------------------------------------------------------------------------------------ thành viên
@@ -106,6 +111,8 @@ public class TeamService {
         if (!current.equals(role)) {
             workspaces.changeRole(actor.workspaceId(), userId, role);
             identity.revokeSessions(userId, actor.workspaceId());
+            audit.record(
+                    actor.workspaceId(), "member.role_changed", member(userId), Map.of("from", current, "to", role));
         }
     }
 
@@ -119,8 +126,18 @@ public class TeamService {
         if (Roles.ADMIN.equals(current) && !Roles.OWNER.equals(actorRole)) {
             throw ApiException.forbidden("owner_required", "Chỉ chủ sở hữu được xoá quản trị viên");
         }
+        AuditTarget target = member(userId);
         workspaces.removeMember(actor.workspaceId(), userId);
         identity.revokeSessions(userId, actor.workspaceId());
+        audit.record(actor.workspaceId(), "member.removed", target, Map.of("role", current));
+    }
+
+    private AuditTarget member(UUID userId) {
+        String email = identity.users(List.of(userId)).values().stream()
+                .findFirst()
+                .map(UserInfo::email)
+                .orElse(null);
+        return AuditTarget.of("member", userId, email);
     }
 
     // ------------------------------------------------------------------------------------------------ lời mời
@@ -160,6 +177,11 @@ public class TeamService {
                 sha256(token),
                 actor.userId(),
                 Instant.now().plus(properties.invitationTtl())));
+        audit.record(
+                actor.workspaceId(),
+                "invitation.created",
+                AuditTarget.of("invitation", invitation.getId(), email),
+                Map.of("role", role));
         String link = links.tokenLink("/invite", token);
         String workspaceName = workspaces.workspaceName(actor.workspaceId()).orElse("workspace");
         String inviter = identity.users(List.of(actor.userId())).values().stream()
@@ -173,10 +195,15 @@ public class TeamService {
     @Transactional
     public void revokeInvitation(CurrentUser actor, UUID invitationId) {
         requireAdmin(actor);
-        invitations
+        Invitation invitation = invitations
                 .findByIdAndWorkspaceId(invitationId, actor.workspaceId())
-                .orElseThrow(() -> ApiException.notFound("lời mời"))
-                .revoke();
+                .orElseThrow(() -> ApiException.notFound("lời mời"));
+        invitation.revoke();
+        audit.record(
+                actor.workspaceId(),
+                "invitation.revoked",
+                AuditTarget.of("invitation", invitation.getId(), invitation.getEmail()),
+                Map.of("role", invitation.getRole()));
     }
 
     /** Thông tin lời mời cho trang chấp nhận — ai giữ token cũng xem được (token đủ mạnh, 256-bit). */
@@ -226,6 +253,12 @@ public class TeamService {
         }
         workspaces.addMember(workspaceId, user.userId(), invitation.getRole()); // đã là thành viên ⇒ giữ vai trò cũ
         invitation.accept(user.userId());
+        // Người thao tác = người được mời (JWT của workspace cũ); bản ghi thuộc workspace được mời.
+        audit.record(
+                workspaceId,
+                "invitation.accepted",
+                AuditTarget.of("invitation", invitation.getId(), invitation.getEmail()),
+                Map.of("role", invitation.getRole()));
         return accepted(workspaceId, workspaces.role(workspaceId, user.userId()).orElse(invitation.getRole()));
     }
 

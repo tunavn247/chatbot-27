@@ -30,6 +30,8 @@ import type {
   ModelPrice,
   ModelPriceInput,
   TokenQuota,
+  AuditPage,
+  AuditQuery,
   UsageBreakdown,
   UsageDaily,
   UsageDimension,
@@ -149,6 +151,17 @@ export const conversationApi = {
   feedback: (messageId: string, rating: 'UP' | 'DOWN', comment?: string) =>
     api<void>(`${V1}/messages/${messageId}/feedback`, { body: { rating, comment } }),
   trace: (messageId: string) => api<RunTrace>(`${V1}/messages/${messageId}/trace`),
+}
+
+/** CF-45: nhật ký thao tác quản trị (OWNER/ADMIN), mới nhất trước, phân trang con trỏ. */
+export const auditApi = {
+  list: (query: AuditQuery) => {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== '') params.set(key, String(value))
+    }
+    return api<AuditPage>(`${V1}/audit-events?${params}`)
+  },
 }
 
 /** CF-15: usage & chi phí của workspace (OWNER/ADMIN). Tên model đi trong body/query vì có thể chứa "/". */

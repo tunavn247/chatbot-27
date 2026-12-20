@@ -2,6 +2,9 @@ package com.tuna.chatbot.platform.assistant;
 
 import com.tuna.chatbot.platform.assistant.domain.Assistant;
 import com.tuna.chatbot.platform.assistant.internal.AssistantRepository;
+import com.tuna.chatbot.platform.audit.AuditDiff;
+import com.tuna.chatbot.platform.audit.AuditLog;
+import com.tuna.chatbot.platform.audit.AuditTarget;
 import com.tuna.chatbot.platform.knowledge.DocumentLabels;
 import com.tuna.chatbot.platform.knowledge.KnowledgeBaseService;
 import com.tuna.chatbot.platform.provider.ProviderConnectionService;
@@ -10,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -116,12 +120,17 @@ public class AssistantService {
     private final AssistantRepository repository;
     private final ProviderConnectionService providers;
     private final KnowledgeBaseService knowledgeBases;
+    private final AuditLog audit;
 
     public AssistantService(
-            AssistantRepository repository, ProviderConnectionService providers, KnowledgeBaseService knowledgeBases) {
+            AssistantRepository repository,
+            ProviderConnectionService providers,
+            KnowledgeBaseService knowledgeBases,
+            AuditLog audit) {
         this.repository = repository;
         this.providers = providers;
         this.knowledgeBases = knowledgeBases;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -140,19 +149,36 @@ public class AssistantService {
     public AssistantView create(UUID workspaceId, AssistantCommand command) {
         Assistant assistant = new Assistant(workspaceId);
         apply(workspaceId, assistant, command);
-        return toView(repository.save(assistant));
+        AssistantView view = toView(repository.save(assistant));
+        audit.record(workspaceId, "assistant.created", target(view), Map.of("chatModel", view.chatModel()));
+        return view;
     }
 
     @Transactional
     public AssistantView update(UUID workspaceId, UUID id, AssistantCommand command) {
         Assistant assistant = require(workspaceId, id);
+        AssistantView before = toView(assistant);
         apply(workspaceId, assistant, command);
-        return toView(assistant);
+        AssistantView after = toView(assistant);
+        // CF-45: chỉ tên trường đã đổi — không ghi nội dung system prompt.
+        List<String> changed = AuditDiff.changedFields(before, after, AUDIT_IGNORED);
+        if (!changed.isEmpty()) {
+            audit.record(workspaceId, "assistant.updated", target(after), Map.of("changed", changed));
+        }
+        return after;
     }
 
     @Transactional
     public void delete(UUID workspaceId, UUID id) {
-        repository.delete(require(workspaceId, id));
+        Assistant assistant = require(workspaceId, id);
+        audit.record(workspaceId, "assistant.deleted", target(toView(assistant)), Map.of());
+        repository.delete(assistant);
+    }
+
+    private static final Set<String> AUDIT_IGNORED = Set.of("id", "createdAt", "updatedAt");
+
+    private static AuditTarget target(AssistantView view) {
+        return AuditTarget.of("assistant", view.id(), view.name());
     }
 
     @Transactional(readOnly = true)

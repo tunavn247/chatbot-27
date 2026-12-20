@@ -27,6 +27,7 @@ export const queryKeys = {
   usageBreakdown: (by: string, from: string, to: string, tz: string) => ['usage', 'breakdown', by, from, to, tz] as const,
   modelPrices: ['usage', 'prices'] as const,
   tokenQuota: ['usage', 'quota'] as const,
+  auditEvents: (category: string, actorId: string) => ['audit-events', category, actorId] as const,
 }
 
 export const useCatalog = () =>

@@ -1,5 +1,8 @@
 package com.tuna.chatbot.platform.provider;
 
+import com.tuna.chatbot.platform.audit.AuditDiff;
+import com.tuna.chatbot.platform.audit.AuditLog;
+import com.tuna.chatbot.platform.audit.AuditTarget;
 import com.tuna.chatbot.platform.engine.EngineClient;
 import com.tuna.chatbot.platform.engine.EngineContracts.ProviderSpec;
 import com.tuna.chatbot.platform.engine.EngineContracts.ProviderTestRequest;
@@ -11,6 +14,7 @@ import com.tuna.chatbot.platform.shared.crypto.SecretCipher;
 import com.tuna.chatbot.platform.shared.error.ApiException;
 import java.net.URI;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -68,18 +72,21 @@ public class ProviderConnectionService {
     private final ProviderCatalog catalog;
     private final EngineClient engine;
     private final JsonMapper json;
+    private final AuditLog audit;
 
     public ProviderConnectionService(
             ProviderConnectionRepository repository,
             SecretCipher cipher,
             ProviderCatalog catalog,
             EngineClient engine,
-            JsonMapper json) {
+            JsonMapper json,
+            AuditLog audit) {
         this.repository = repository;
         this.cipher = cipher;
         this.catalog = catalog;
         this.engine = engine;
         this.json = json;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -98,21 +105,53 @@ public class ProviderConnectionService {
     public ConnectionView create(UUID workspaceId, ConnectionCommand command) {
         ProviderConnection connection = new ProviderConnection(workspaceId);
         apply(connection, command, true);
-        return toView(repository.save(connection));
+        ConnectionView view = toView(repository.save(connection));
+        audit.record(
+                workspaceId,
+                "provider.created",
+                target(view),
+                Map.of("preset", view.preset(), "type", view.type().name(), "hasApiKey", view.hasApiKey()));
+        return view;
     }
 
     @Transactional
     public ConnectionView update(UUID workspaceId, UUID id, ConnectionCommand command) {
         ProviderConnection connection = require(workspaceId, id);
+        ConnectionView before = toView(connection);
         apply(connection, command, false);
-        return toView(connection);
+        ConnectionView after = toView(connection);
+        // CF-45: không bao giờ ghi key/giá trị header — chỉ "đã thay".
+        List<String> changed = new ArrayList<>(AuditDiff.changedFields(before, after, AUDIT_IGNORED));
+        boolean apiKeyChanged = blankToNull(command.apiKey()) != null || (command.clearApiKey() && before.hasApiKey());
+        if (command.extraHeaders() != null
+                && !(command.extraHeaders().isEmpty()
+                        && before.extraHeaderNames().isEmpty())) {
+            changed.add("extraHeaders");
+        }
+        if (!changed.isEmpty() || apiKeyChanged) {
+            audit.record(
+                    workspaceId,
+                    "provider.updated",
+                    target(after),
+                    Map.of("changed", changed, "apiKeyChanged", apiKeyChanged));
+        }
+        return after;
     }
 
     /** 409 {@code resource_in_use} nếu knowledge base / trợ lý còn dùng kết nối (FK RESTRICT). */
     @Transactional
     public void delete(UUID workspaceId, UUID id) {
-        repository.delete(require(workspaceId, id));
-        repository.flush();
+        ProviderConnection connection = require(workspaceId, id);
+        audit.record(workspaceId, "provider.deleted", target(toView(connection)), Map.of());
+        repository.delete(connection);
+        repository.flush(); // 409 ⇒ rollback cả bản ghi audit
+    }
+
+    private static final Set<String> AUDIT_IGNORED =
+            Set.of("id", "createdAt", "updatedAt", "hasApiKey", "apiKeyHint", "extraHeaderNames");
+
+    private static AuditTarget target(ConnectionView view) {
+        return AuditTarget.of("provider", view.id(), view.name());
     }
 
     /** Giải mã thành {@link ProviderSpec} để gửi engine. Chỉ module nội bộ gọi. */

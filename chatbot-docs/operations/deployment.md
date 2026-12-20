@@ -107,6 +107,10 @@ Quên mật khẩu **cần** SMTP: không có thì `POST /auth/password/forgot` 
 quản trị viên (người dùng vẫn đổi được mật khẩu khi đã đăng nhập ở trang **Tài khoản**). Link đặt lại hết hạn sau
 `PASSWORD_RESET_TTL` (mặc định 30m).
 
+### Nhật ký hoạt động (CF-45)
+Trang **Nhật ký hoạt động** (OWNER/ADMIN). Bản ghi cũ hơn `AUDIT_RETENTION` (mặc định `365d`, dạng Duration của
+Spring: `90d`, `720h`…) bị xoá lúc 03:23 UTC mỗi ngày. Nhật ký nằm trong Postgres nên đi theo backup `platform`.
+
 ### Khôi phục Qdrant
 Qdrant không chứa dữ liệu nguồn duy nhất nhưng bảng `chunks` **không lưu vector** — dựng lại cần embed lại
 (cần API key, chỉ platform-api giữ). Thứ tự ưu tiên: (1) `qdrant.tgz` từ backup; (2) CF-27: UI → Kho tài liệu →

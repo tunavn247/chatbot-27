@@ -8,7 +8,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -61,6 +64,24 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     ProblemDetail handleNoResource(NoResourceFoundException ex) {
         return problem(HttpStatus.NOT_FOUND, "not_found", "Không tìm thấy đường dẫn");
+    }
+
+    // Lỗi phía client do Spring MVC ném — trước đây rơi vào nhánh 500 bên dưới.
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ProblemDetail handleMethod(HttpRequestMethodNotSupportedException ex) {
+        return problem(HttpStatus.METHOD_NOT_ALLOWED, "method_not_allowed", "Phương thức HTTP không được hỗ trợ");
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    ProblemDetail handleMediaType(HttpMediaTypeNotSupportedException ex) {
+        return problem(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE, "unsupported_media_type", "Định dạng nội dung không được hỗ trợ");
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    ProblemDetail handleMissingParameter(MissingServletRequestParameterException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "missing_parameter", "Thiếu tham số " + ex.getParameterName());
     }
 
     @ExceptionHandler(Exception.class)

@@ -22,6 +22,7 @@ virtual threads · Testcontainers 2
 | `assistant` | trợ lý: system prompt, model, KB, tham số retrieval/rerank |
 | `conversation` | hội thoại, tin nhắn, feedback, relay chat SSE |
 | `usage` | CF-15: `/api/v1/usage/*` — tổng hợp token & chi phí ước tính (bảng giá model do quản trị viên nhập); CF-16: hạn mức token / tháng (`/usage/quota`, bộ đếm `usage_counters`) |
+| `audit` | CF-45: nhật ký thao tác quản trị `/api/v1/audit-events` — `AuditLog.record` gọi trong transaction của module khác; chỉ phụ thuộc `shared` |
 
 Phụ thuộc một chiều: `identity → workspace`; `provider → engine`; `knowledge → provider, engine`;
 `assistant → provider, knowledge`; `conversation → assistant, knowledge, provider, engine`;

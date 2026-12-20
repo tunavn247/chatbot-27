@@ -1,5 +1,7 @@
 package com.tuna.chatbot.platform.knowledge;
 
+import com.tuna.chatbot.platform.audit.AuditLog;
+import com.tuna.chatbot.platform.audit.AuditTarget;
 import com.tuna.chatbot.platform.engine.EngineClient;
 import com.tuna.chatbot.platform.engine.EngineContracts.ChunkPage;
 import com.tuna.chatbot.platform.engine.EngineContracts.DocumentMetadata;
@@ -96,6 +98,7 @@ public class DocumentService {
     private final ProviderConnectionService providers;
     private final EngineClient engine;
     private final ApplicationEventPublisher events;
+    private final AuditLog audit;
 
     public DocumentService(
             DocumentRepository documents,
@@ -103,13 +106,15 @@ public class DocumentService {
             FileStorage storage,
             ProviderConnectionService providers,
             EngineClient engine,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            AuditLog audit) {
         this.documents = documents;
         this.knowledgeBases = knowledgeBases;
         this.storage = storage;
         this.providers = providers;
         this.engine = engine;
         this.events = events;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -161,6 +166,11 @@ public class DocumentService {
                         metadata.docType(), metadata.tags(), metadata.effectiveFrom(), metadata.effectiveTo());
             }
             Document document = documents.saveAndFlush(fresh);
+            audit.record(
+                    workspaceId,
+                    "document.uploaded",
+                    target(document),
+                    Map.of("knowledgeBaseId", kb.getId(), "knowledgeBase", kb.getName(), "size", staged.size()));
             storage.commit(staged, key);
             committed = true;
             events.publishEvent(new DocumentQueued(id));
@@ -175,7 +185,12 @@ public class DocumentService {
     @Transactional
     public void delete(UUID workspaceId, UUID documentId) {
         Document document = require(workspaceId, documentId);
-        requireWritableKnowledgeBase(workspaceId, document.getKnowledgeBaseId());
+        KnowledgeBase kb = requireWritableKnowledgeBase(workspaceId, document.getKnowledgeBaseId());
+        audit.record(
+                workspaceId,
+                "document.deleted",
+                target(document),
+                Map.of("knowledgeBaseId", kb.getId(), "knowledgeBase", kb.getName()));
         engine.deleteDocument(document.getId());
         documents.delete(document);
         documents.flush();
@@ -190,8 +205,13 @@ public class DocumentService {
             throw ApiException.conflict("document_processing", "Tài liệu đang được xử lý");
         }
         document.requeue();
+        audit.record(workspaceId, "document.reindexed", target(document), Map.of());
         events.publishEvent(new DocumentQueued(document.getId()));
         return toView(document);
+    }
+
+    private static AuditTarget target(Document document) {
+        return AuditTarget.of("document", document.getId(), document.getFilename());
     }
 
     /**
@@ -204,7 +224,26 @@ public class DocumentService {
         Document document = require(workspaceId, documentId);
         requireWritableKnowledgeBase(workspaceId, document.getKnowledgeBaseId());
         Metadata metadata = validate(command);
+        Metadata before = new Metadata(
+                document.getDocType(), document.getTags(), document.getEffectiveFrom(), document.getEffectiveTo());
         document.setMetadata(metadata.docType(), metadata.tags(), metadata.effectiveFrom(), metadata.effectiveTo());
+        if (!before.equals(metadata)) {
+            // Nhãn phân loại không nhạy cảm — ghi giá trị mới để truy vết thay đổi bộ lọc truy xuất.
+            Map<String, Object> details = new java.util.LinkedHashMap<>();
+            details.put("docType", metadata.docType());
+            details.put("tags", metadata.tags());
+            details.put(
+                    "effectiveFrom",
+                    metadata.effectiveFrom() == null
+                            ? null
+                            : metadata.effectiveFrom().toString());
+            details.put(
+                    "effectiveTo",
+                    metadata.effectiveTo() == null
+                            ? null
+                            : metadata.effectiveTo().toString());
+            audit.record(workspaceId, "document.metadata_updated", target(document), details);
+        }
         events.publishEvent(new DocumentMetadataChanged(document.getId(), document.getKnowledgeBaseId()));
         return toView(document);
     }
@@ -233,8 +272,14 @@ public class DocumentService {
      */
     @Transactional
     public ReindexResult reindexKnowledgeBase(UUID workspaceId, UUID knowledgeBaseId) {
-        requireWritableKnowledgeBase(workspaceId, knowledgeBaseId);
-        return requeueAll(documents.findByWorkspaceIdAndKnowledgeBaseId(workspaceId, knowledgeBaseId));
+        KnowledgeBase kb = requireWritableKnowledgeBase(workspaceId, knowledgeBaseId);
+        ReindexResult result = requeueAll(documents.findByWorkspaceIdAndKnowledgeBaseId(workspaceId, knowledgeBaseId));
+        audit.record(
+                workspaceId,
+                "knowledge_base.reindexed",
+                KnowledgeBaseService.target(kb.getId(), kb.getName()),
+                Map.of("queued", result.queued(), "skipped", result.skipped()));
+        return result;
     }
 
     /** CF-27: lập chỉ mục lại toàn bộ tài liệu của workspace (mọi kho). CF-23: bỏ qua kho đang nhúng lại. */
@@ -249,7 +294,13 @@ public class DocumentService {
                 .filter(d -> !reembedding.contains(d.getKnowledgeBaseId()))
                 .toList();
         ReindexResult result = requeueAll(candidates);
-        return new ReindexResult(result.queued(), all.size() - result.queued());
+        ReindexResult total = new ReindexResult(result.queued(), all.size() - result.queued());
+        audit.record(
+                workspaceId,
+                "knowledge_base.reindexed_all",
+                null,
+                Map.of("queued", total.queued(), "skipped", total.skipped()));
+        return total;
     }
 
     /** Bỏ qua QUEUED/PROCESSING: đã có job — đẩy thêm chỉ tạo việc trùng. Job gửi Redis sau commit. */

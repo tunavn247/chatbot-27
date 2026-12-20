@@ -80,6 +80,8 @@ app:
   mail:                            # email chỉ gửi khi đặt SPRING_MAIL_HOST (+ _PORT/_USERNAME/_PASSWORD)
     from: ${MAIL_FROM:no-reply@localhost}
     public-url: ${APP_PUBLIC_URL:http://localhost:3000}   # studio-web; link = <public-url>/invite|/reset-password#token=…
+  audit:                           # CF-45 — nhật ký thao tác quản trị
+    retention: ${AUDIT_RETENTION:365d}
   team:                            # CF-01 — mời thành viên
     invitation-ttl: ${INVITATION_TTL:7d}
   identity:                        # CF-03 — quên mật khẩu

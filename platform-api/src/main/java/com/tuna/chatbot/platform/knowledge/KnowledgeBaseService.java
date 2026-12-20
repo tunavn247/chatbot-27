@@ -1,5 +1,7 @@
 package com.tuna.chatbot.platform.knowledge;
 
+import com.tuna.chatbot.platform.audit.AuditLog;
+import com.tuna.chatbot.platform.audit.AuditTarget;
 import com.tuna.chatbot.platform.engine.EngineClient;
 import com.tuna.chatbot.platform.knowledge.domain.Document;
 import com.tuna.chatbot.platform.knowledge.domain.KnowledgeBase;
@@ -77,6 +79,7 @@ public class KnowledgeBaseService {
     private final EngineClient engine;
     private final FileStorage storage;
     private final ApplicationEventPublisher events;
+    private final AuditLog audit;
 
     public KnowledgeBaseService(
             KnowledgeBaseRepository knowledgeBases,
@@ -84,13 +87,15 @@ public class KnowledgeBaseService {
             ProviderConnectionService providers,
             EngineClient engine,
             FileStorage storage,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            AuditLog audit) {
         this.knowledgeBases = knowledgeBases;
         this.documents = documents;
         this.providers = providers;
         this.engine = engine;
         this.storage = storage;
         this.events = events;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -123,14 +128,36 @@ public class KnowledgeBaseService {
                 c.embeddingDimensions(),
                 chunkSize,
                 chunkOverlap);
-        return toView(knowledgeBases.save(kb), null);
+        KnowledgeBaseView view = toView(knowledgeBases.save(kb), null);
+        audit.record(
+                workspaceId,
+                "knowledge_base.created",
+                target(view.id(), view.name()),
+                Map.of("embeddingModel", view.embeddingModel(), "embeddingDimensions", view.embeddingDimensions()));
+        return view;
+    }
+
+    static AuditTarget target(UUID id, String name) {
+        return AuditTarget.of("knowledge_base", id, name);
     }
 
     /** Chỉ đổi tên/mô tả — đổi embedding qua {@link KnowledgeBaseEmbeddingService} (CF-23). */
     @Transactional
     public KnowledgeBaseView update(UUID workspaceId, UUID id, String name, String description) {
         KnowledgeBase kb = require(workspaceId, id);
+        String oldName = kb.getName();
+        String oldDescription = kb.getDescription();
         kb.rename(name.trim(), blankToNull(description));
+        List<String> changed = new java.util.ArrayList<>();
+        if (!oldName.equals(kb.getName())) {
+            changed.add("name");
+        }
+        if (!java.util.Objects.equals(oldDescription, kb.getDescription())) {
+            changed.add("description");
+        }
+        if (!changed.isEmpty()) {
+            audit.record(workspaceId, "knowledge_base.updated", target(id, kb.getName()), Map.of("changed", changed));
+        }
         return toView(kb, stats(workspaceId).get(id));
     }
 
@@ -152,6 +179,11 @@ public class KnowledgeBaseService {
                     new PurgeQueued(kb.getId(), kb.getWorkspaceId(), pending.model(), pending.dimensions()));
         }
         List<Document> docs = documents.findByKnowledgeBaseId(kb.getId());
+        audit.record(
+                workspaceId,
+                "knowledge_base.deleted",
+                target(kb.getId(), kb.getName()),
+                Map.of("documents", docs.size()));
         docs.forEach(d -> engine.deleteDocument(d.getId()));
         documents.deleteAll(docs);
         knowledgeBases.delete(kb);

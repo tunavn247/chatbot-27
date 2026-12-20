@@ -425,6 +425,31 @@ export interface ModelPrice {
   updatedAt: string
 }
 
+/** CF-45: một bản ghi nhật ký thao tác quản trị. `actor` null = hệ thống. */
+export interface AuditEvent {
+  id: string
+  createdAt: string
+  actor: { id: string | null; email: string | null } | null
+  action: string
+  targetType: string | null
+  targetId: string | null
+  targetLabel: string | null
+  details: Record<string, unknown>
+  ip: string | null
+}
+
+export interface AuditPage {
+  items: AuditEvent[]
+  nextCursor: string | null
+}
+
+export interface AuditQuery {
+  category?: string
+  actorId?: string
+  before?: string
+  limit?: number
+}
+
 /** CF-16: hạn mức token tháng hiện tại (UTC). `monthlyTokenLimit`/`remainingTokens` null = không giới hạn. */
 export interface TokenQuota {
   period: string

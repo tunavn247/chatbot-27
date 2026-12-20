@@ -1,5 +1,6 @@
 package com.tuna.chatbot.platform.usage;
 
+import com.tuna.chatbot.platform.audit.AuditLog;
 import com.tuna.chatbot.platform.conversation.AssistantReplySaved;
 import com.tuna.chatbot.platform.conversation.ChatAdmission;
 import com.tuna.chatbot.platform.shared.error.ApiException;
@@ -59,10 +60,12 @@ public class TokenQuotaService implements ChatAdmission {
 
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final AuditLog audit;
 
-    public TokenQuotaService(JdbcClient jdbc, Optional<Clock> clock) {
+    public TokenQuotaService(JdbcClient jdbc, Optional<Clock> clock, AuditLog audit) {
         this.jdbc = jdbc;
         this.clock = clock.orElse(Clock.systemUTC());
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -74,6 +77,7 @@ public class TokenQuotaService implements ChatAdmission {
     /** {@code null} = bỏ hạn mức. */
     @Transactional
     public TokenQuota setLimit(UUID workspaceId, Long monthlyTokenLimit) {
+        Long previous = limit(workspaceId);
         if (monthlyTokenLimit == null) {
             jdbc.sql("DELETE FROM token_quotas WHERE workspace_id = :ws")
                     .param("ws", workspaceId)
@@ -91,6 +95,12 @@ public class TokenQuotaService implements ChatAdmission {
                     .param("ws", workspaceId)
                     .param("limit", monthlyTokenLimit)
                     .update();
+        }
+        if (!java.util.Objects.equals(previous, monthlyTokenLimit)) {
+            java.util.Map<String, Object> details = new java.util.LinkedHashMap<>();
+            details.put("from", previous);
+            details.put("to", monthlyTokenLimit);
+            audit.record(workspaceId, "usage.quota_set", null, details);
         }
         return quota(workspaceId);
     }
