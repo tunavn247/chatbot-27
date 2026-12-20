@@ -1,7 +1,7 @@
 # CLAUDE.md — platform-api
 
 Cổng API + system of record (Java 25, Spring Boot 4.2, Spring Modulith) của Tuna Chatbot. Thiết kế & kế hoạch ở
-repo anh em `../chatbot-docs` — **docs thắng code**. Đọc trước: `architecture/02-service-boundaries.md`,
+thư mục anh em `../chatbot-docs` (cùng monorepo, ADR-0009) — **docs thắng code**. Đọc trước: `architecture/02-service-boundaries.md`,
 `03-data-model.md`, `06-security.md`, `07-api-contracts.md`. Backlog: `plan/backlog.md` (mã `CF-xx`).
 
 ## Lệnh

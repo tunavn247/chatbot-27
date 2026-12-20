@@ -1,7 +1,7 @@
 # chatbot-docs
 
-Repo tập trung **business, kiến trúc, quyết định (ADR), kế hoạch và quy ước** của hệ thống Tuna Chatbot.
-Repo code chỉ giữ source + `README.md` + `CLAUDE.md`; mọi thiết kế/kế hoạch nằm ở đây.
+Thư mục tập trung **business, kiến trúc, quyết định (ADR), kế hoạch và quy ước** của hệ thống Tuna Chatbot.
+Thư mục code chỉ giữ source + `README.md` + `CLAUDE.md`; mọi thiết kế/kế hoạch nằm ở đây.
 
 > Quy tắc vàng: **code mâu thuẫn docs → docs đúng**. Muốn làm khác docs → sửa docs trước (hoặc cùng PR),
 > ghi lý do vào ADR mới.
@@ -20,13 +20,16 @@ Repo code chỉ giữ source + `README.md` + `CLAUDE.md`; mọi thiết kế/k�
 
 ## Bản đồ repo
 
-| Repo | Vai trò |
-|---|---|
-| `platform-api` | Java/Spring Boot — API public, system of record, giữ secret |
-| `knowledge-engine` | Python/FastAPI — ingest + retrieval + LLM gateway (stateless về secret) |
-| `studio-web` | React — quản trị + chat |
-| `chatbot-infra` | Docker Compose, env, script vận hành |
-| `chatbot-docs` | Repo này |
+Một repo GitHub duy nhất (monorepo, [ADR-0009](adr/0009-monorepo-on-github.md) — thay ADR-0001). CI, E2E và
+`renovate.json` nằm ở thư mục gốc.
+
+| Thư mục | Vai trò | CI (`.github/workflows/`) |
+|---|---|---|
+| `platform-api/` | Java/Spring Boot — API public, system of record, giữ secret | `ci-platform-api.yml` → image `ghcr.io/<owner>/platform-api` |
+| `knowledge-engine/` | Python/FastAPI — ingest + retrieval + LLM gateway (stateless về secret) | `ci-knowledge-engine.yml` → image `ghcr.io/<owner>/knowledge-engine` |
+| `studio-web/` | React — quản trị + chat | `ci-studio-web.yml` → image `ghcr.io/<owner>/studio-web` |
+| `chatbot-infra/` | Docker Compose, env, script vận hành | `e2e.yml` (compose + smoke test, mỗi PR + hằng đêm) |
+| `chatbot-docs/` | Thư mục này | — |
 
 ## Trạng thái hiện tại
 
