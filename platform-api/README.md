@@ -19,7 +19,7 @@ virtual threads · Testcontainers 2
 | `engine` | hợp đồng dây + client HTTP/SSE tới knowledge-engine |
 | `provider` | catalog preset (OpenAI, Claude, DeepSeek, Gemini, Groq, OpenRouter, Mistral, xAI, Qwen, Ollama, Azure, Cohere/Jina rerank, Custom, Mock) + kết nối đã mã hoá |
 | `knowledge` | knowledge base, tải lên tài liệu, hàng đợi ingestion (Redis Stream sau commit), API nội bộ cho worker |
-| `assistant` | trợ lý: system prompt, model, KB, tham số retrieval/rerank |
+| `assistant` | trợ lý: system prompt (có phiên bản + A/B, CF-37), model, KB, tham số retrieval/rerank |
 | `conversation` | hội thoại, tin nhắn, feedback, relay chat SSE |
 | `usage` | CF-15: `/api/v1/usage/*` — tổng hợp token & chi phí ước tính (bảng giá model do quản trị viên nhập); CF-16: hạn mức token / tháng (`/usage/quota`, bộ đếm `usage_counters`) |
 | `audit` | CF-45: nhật ký thao tác quản trị `/api/v1/audit-events` — `AuditLog.record` gọi trong transaction của module khác; chỉ phụ thuộc `shared` |

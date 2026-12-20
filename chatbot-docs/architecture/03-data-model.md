@@ -32,6 +32,8 @@ erDiagram
   assistants ||--o{ conversations : ""
   users ||--o{ conversations : ""
   assistants ||--o{ api_keys : ""
+  assistants ||--o{ assistant_prompt_versions : ""
+  assistant_prompt_versions ||--o{ conversations : "A/B"
   api_keys ||--o{ conversations : ""
   conversations ||--o{ messages : ""
   messages ||--o| message_feedback : ""
@@ -83,6 +85,13 @@ thoại của khoá), name (1–100), prefix (12 ký tự `[a-z0-9]`, UNIQUE —
 cả khoá; **không lưu bí mật**), created_by (không FK), created_at, last_used_at (ghi tối đa mỗi phút), revoked_at.
 `conversations.api_key_id` (FK CASCADE) + `user_id` bỏ NOT NULL + `ck_conversations_owner`: `num_nonnulls(user_id,
 api_key_id) = 1`. Usage theo "người dùng" nhóm hội thoại của khoá thành `api-key:<id>`.
+
+CF-37 (V13, module `assistant`): `assistant_prompt_versions` — id, workspace_id + assistant_id (FK CASCADE), version (1,
+2, … theo trợ lý, UNIQUE với assistant_id), system_prompt (bất biến), created_by (không FK), created_at. `assistants`
+thêm `prompt_version_id` (phiên bản đang dùng; `system_prompt` là bản sao của nó), `experiment_version_id` +
+`experiment_percent` (1–99, cùng NULL hoặc cùng có — `ck_assistants_experiment`). `conversations.prompt_version_id` gắn
+lúc tạo hội thoại (A/B: giữ suốt hội thoại) và `messages.prompt_version_id` ghi phiên bản đã sinh câu trả lời (FK `ON
+DELETE SET NULL`; index một phần cho thống kê). Migration backfill phiên bản 1 = prompt hiện tại cho mọi trợ lý.
 
 ## DB `knowledge` (sở hữu: knowledge-engine, migrate bằng Alembic)
 

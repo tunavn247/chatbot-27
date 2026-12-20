@@ -12,8 +12,8 @@ chạm vào `internal`/`infrastructure`. `ModularityTests` (Spring Modulith) th�
 | `workspace` | Workspace, thành viên, vai trò | `workspaces`, `workspace_members` |
 | `provider` | Provider connection, mã hoá key, catalog preset, test/list models (gọi engine) | `provider_connections` |
 | `knowledge` | Knowledge base, document, lưu tệp, phát job ingest, API nội bộ cho worker | `knowledge_bases`, `documents` |
-| `assistant` | Trợ lý, cấu hình retrieval, liên kết KB | `assistants`, `assistant_knowledge_bases` |
-| `conversation` | Hội thoại, tin nhắn, chat SSE proxy, feedback; API chỉ-đọc tổng hợp token (`ConversationUsageQueries`) | `conversations`, `messages`, `message_feedback` |
+| `assistant` | Trợ lý, cấu hình retrieval, liên kết KB; CF-37 phiên bản system prompt + thử nghiệm A/B (`PromptVersionService`) | `assistants`, `assistant_knowledge_bases`, `assistant_prompt_versions` |
+| `conversation` | Hội thoại, tin nhắn, chat SSE proxy, feedback; API chỉ-đọc tổng hợp token (`ConversationUsageQueries`); CF-37 chọn prompt theo phiên bản cho mỗi hội thoại + thống kê theo phiên bản (`PromptVersionStats`) | `conversations`, `messages`, `message_feedback` |
 | `usage` | CF-15: dashboard usage & chi phí, bảng giá model (đọc usage qua `ConversationUsageQueries`, tên qua `AssistantService`/`IdentityService`) | `model_prices` |
 | `audit` | CF-45: nhật ký thao tác quản trị (`AuditLog.record` gọi trong transaction của module khác), giữ hạn | `audit_events` |
 | `apikey` | CF-60: khoá API tích hợp, API công khai `/api/public/v1` (chat qua `ConversationService`), cài `ApiKeyAuthenticator` cho `shared` | `api_keys` |
