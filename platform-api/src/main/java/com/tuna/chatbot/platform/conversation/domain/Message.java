@@ -76,6 +76,9 @@ public class Message {
     @Column(name = "trace_json")
     private String traceJson;
 
+    @Column(name = "prompt_version_id")
+    private UUID promptVersionId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -117,6 +120,15 @@ public class Message {
         m.latencyMs = latencyMs;
         m.runId = runId;
         return m;
+    }
+
+    /** CF-37: phiên bản system prompt đã sinh câu trả lời này (so sánh A/B). */
+    public void attachPromptVersion(UUID promptVersionId) {
+        this.promptVersionId = promptVersionId;
+    }
+
+    public UUID getPromptVersionId() {
+        return promptVersionId;
     }
 
     /** CF-34: trace của chat run (JSON từ engine), có thể null (run cũ / client ngắt sớm). */

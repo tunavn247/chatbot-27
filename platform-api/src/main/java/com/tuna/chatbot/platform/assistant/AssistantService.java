@@ -121,16 +121,19 @@ public class AssistantService {
     private final ProviderConnectionService providers;
     private final KnowledgeBaseService knowledgeBases;
     private final AuditLog audit;
+    private final PromptVersionService promptVersions;
 
     public AssistantService(
             AssistantRepository repository,
             ProviderConnectionService providers,
             KnowledgeBaseService knowledgeBases,
-            AuditLog audit) {
+            AuditLog audit,
+            PromptVersionService promptVersions) {
         this.repository = repository;
         this.providers = providers;
         this.knowledgeBases = knowledgeBases;
         this.audit = audit;
+        this.promptVersions = promptVersions;
     }
 
     @Transactional(readOnly = true)
@@ -149,7 +152,8 @@ public class AssistantService {
     public AssistantView create(UUID workspaceId, AssistantCommand command) {
         Assistant assistant = new Assistant(workspaceId);
         apply(workspaceId, assistant, command);
-        AssistantView view = toView(repository.save(assistant));
+        AssistantView view = toView(repository.saveAndFlush(assistant));
+        promptVersions.recordPrompt(workspaceId, view.id(), view.systemPrompt()); // CF-37: phiên bản 1
         audit.record(workspaceId, "assistant.created", target(view), Map.of("chatModel", view.chatModel()));
         return view;
     }
@@ -160,6 +164,8 @@ public class AssistantService {
         AssistantView before = toView(assistant);
         apply(workspaceId, assistant, command);
         AssistantView after = toView(assistant);
+        // CF-37: prompt đổi ⇒ phiên bản mới (409 nếu đang thử nghiệm A/B).
+        promptVersions.recordPrompt(workspaceId, id, after.systemPrompt());
         // CF-45: chỉ tên trường đã đổi — không ghi nội dung system prompt.
         List<String> changed = AuditDiff.changedFields(before, after, AUDIT_IGNORED);
         if (!changed.isEmpty()) {

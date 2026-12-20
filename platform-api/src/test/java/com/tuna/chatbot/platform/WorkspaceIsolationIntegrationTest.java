@@ -192,6 +192,11 @@ class WorkspaceIsolationIntegrationTest extends IntegrationTestSupport {
                 json.writeValueAsString(
                         Map.of("name", "hijack", "chatConnectionId", intruderProvider, "chatModel", "mock-chat")));
         bodies.put("PUT /api/v1/knowledge-bases/{id}", json.writeValueAsString(Map.of("name", "hijack")));
+        // CF-37: thử nghiệm A/B / khôi phục prompt trên trợ lý của A ⇒ 404 từ kiểm tra trợ lý.
+        bodies.put(
+                "PUT /api/v1/assistants/{assistantId}/experiment",
+                json.writeValueAsString(Map.of("versionId", UUID.randomUUID().toString(), "percent", 50)));
+        bodies.put("POST /api/v1/assistants/{assistantId}/prompt-versions/{versionId}/restore", NO_BODY);
         bodies.put(
                 "PUT /api/v1/provider-connections/{id}",
                 json.writeValueAsString(Map.of("name", "hijack", "preset", "mock", "type", "MOCK")));
