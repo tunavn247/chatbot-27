@@ -39,9 +39,29 @@ public record AppProperties(
     }
 
     /** {@code refreshReuseGrace}: cửa sổ cho phép dùng lại refresh token vừa xoay (nhiều tab refresh cùng lúc). */
-    public record Jwt(@NotBlank String secret, Duration accessTtl, Duration refreshTtl, Duration refreshReuseGrace) {
+    /**
+     * CF-44: access token ký RS256.
+     *
+     * @param privateKey khoá ký RSA PKCS#8 — PEM hoặc base64 của DER (một dòng, hợp với biến môi trường)
+     * @param previousPublicKeys khoá công khai cũ (X.509 SubjectPublicKeyInfo, PEM hoặc base64 DER) chỉ để xác minh
+     *     token còn hạn sau khi xoay khoá; cũng được công bố ở JWKS
+     * @param ephemeralKeyAllowed không có {@code privateKey} ⇒ sinh khoá tạm khi khởi động (dev/CI); production để
+     *     {@code false} để thiếu khoá thì dừng ngay
+     */
+    public record Jwt(
+            String privateKey,
+            List<String> previousPublicKeys,
+            boolean ephemeralKeyAllowed,
+            Duration accessTtl,
+            Duration refreshTtl,
+            Duration refreshReuseGrace) {
 
         public Jwt {
+            previousPublicKeys = previousPublicKeys == null
+                    ? List.of()
+                    : previousPublicKeys.stream()
+                            .filter(k -> k != null && !k.isBlank())
+                            .toList();
             refreshReuseGrace = refreshReuseGrace == null ? Duration.ofSeconds(10) : refreshReuseGrace;
         }
     }

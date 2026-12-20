@@ -1,6 +1,5 @@
 package com.tuna.chatbot.platform.shared.security;
 
-import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.tuna.chatbot.platform.shared.config.AppProperties;
 import com.tuna.chatbot.platform.shared.error.GlobalExceptionHandler;
 import com.tuna.chatbot.platform.shared.ratelimit.RateLimitFilter;
@@ -10,8 +9,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -24,12 +21,8 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -163,27 +156,20 @@ public class SecurityConfig {
         return new ServiceTokenFilter(properties);
     }
 
+    /** CF-44: khoá RS256 (đang ký + khoá cũ còn xác minh). */
     @Bean
-    SecretKey jwtSigningKey(AppProperties properties) {
-        byte[] secret = properties.jwt().secret().getBytes(StandardCharsets.UTF_8);
-        if (secret.length < 32) {
-            throw new IllegalStateException("JWT_SECRET phải dài tối thiểu 32 byte");
-        }
-        return new SecretKeySpec(secret, "HmacSHA256");
+    JwtKeys jwtKeys(AppProperties properties) {
+        return JwtKeys.from(properties.jwt());
     }
 
     @Bean
-    JwtEncoder jwtEncoder(SecretKey jwtSigningKey) {
-        return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSigningKey));
+    JwtEncoder jwtEncoder(JwtKeys keys) {
+        return keys.encoder();
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtSigningKey) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSigningKey)
-                .macAlgorithm(MacAlgorithm.HS256)
-                .build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(JwtTokenService.ISSUER));
-        return decoder;
+    JwtDecoder jwtDecoder(JwtKeys keys) {
+        return keys.decoder();
     }
 
     @Bean
