@@ -34,6 +34,8 @@ erDiagram
   conversations ||--o{ messages : ""
   messages ||--o| message_feedback : ""
   workspaces ||--o{ model_prices : ""
+  workspaces ||--o{ usage_counters : ""
+  workspaces ||--o| token_quotas : ""
 ```
 
 | Bảng | Cột chính |
@@ -55,7 +57,16 @@ erDiagram
 
 CF-15 (V8): index một phần `ix_messages_ws_created ON messages (workspace_id, created_at) WHERE role = 'ASSISTANT'` cho
 dashboard usage (tổng hợp theo workspace + khoảng thời gian). Usage đọc thẳng từ `messages` ⇒ xoá hội thoại là mất usage
-của nó; token tiêu đề (CF-18) và embedding chưa được ghi — follow-up: sổ cái `usage_events` (nền cho hạn mức CF-16).
+của nó; token tiêu đề (CF-18) và embedding chưa được ghi.
+
+CF-16 (V10, module `usage`):
+
+| Bảng | Cột chính |
+|---|---|
+| `usage_counters` | workspace_id (FK CASCADE), period (`DATE`, ngày 1 của tháng **UTC**), assistant_messages, input_tokens, output_tokens (`BIGINT ≥ 0`), updated_at · PK (workspace_id, period). Cộng bằng upsert trong **cùng transaction** lưu câu trả lời (event `AssistantReplySaved`, listener đồng bộ) ⇒ không giảm khi xoá hội thoại. V10 backfill từ `messages` hiện có |
+| `token_quotas` | workspace_id (PK, FK CASCADE), monthly_token_limit (`BIGINT` 1 – 10¹²), updated_at · không có hàng = không giới hạn |
+
+Follow-up: sổ cái `usage_events` chi tiết từng lần gọi (tiêu đề CF-18, embedding, rerank, tách theo provider).
 
 ## DB `knowledge` (sở hữu: knowledge-engine, migrate bằng Alembic)
 

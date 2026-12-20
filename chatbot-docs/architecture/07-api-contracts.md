@@ -4,6 +4,7 @@ Quy ước chung:
 - JSON **camelCase** trên dây ở mọi service (Python dùng alias camelCase).
 - Lỗi: RFC 9457 `application/problem+json` `{type, title, status, detail, code}`.
 - `429 rate_limited` (thêm `retryAfterSeconds`, header `Retry-After`, `RateLimit-Limit`, `RateLimit-Remaining`) cho `POST /auth/login|register|change-password|password/*` và `POST /chat/**` — xem 06-security.
+- `429 token_quota_exceeded` (CF-16, không có `Retry-After`) cho `POST /chat/stream` khi workspace đã dùng hết hạn mức token tháng — `detail` nêu hạn mức và ngày đặt lại.
 - `403 forbidden` khi vai trò không đủ quyền (CF-02): MEMBER chỉ được `GET /me`, `GET /assistants[/{id}]`, `POST /chat/stream`, `/conversations/**`, `/messages/**`; mọi endpoint khác cần OWNER/ADMIN. Tài nguyên của workspace khác vẫn là `404`.
 - ID là UUID dạng chuỗi. Thời gian ISO-8601 UTC.
 - OpenAPI sinh tự động: platform-api `/v3/api-docs` (Swagger UI `/swagger-ui.html`), knowledge-engine `/docs`.
@@ -56,7 +57,7 @@ Quy ước chung:
 | GET | `/conversations/{id}/messages` | tin nhắn theo thời gian |
 | GET | `/conversations/{id}/export?format=markdown\|json&tz=` | CF-14 tải tệp (mặc định `markdown`): `text/markdown; charset=UTF-8` \| `application/json`; `Content-Disposition: attachment; filename="<slug>-<yyyy-MM-dd>.md\|json"` (+ `filename*=UTF-8''…` khi tiêu đề có ký tự ngoài ASCII); `tz` = múi giờ IANA cho thời gian/ngày (mặc định UTC). JSON `{version: 1, exportedAt, conversation: {id, assistantId, assistantName, title, createdAt, updatedAt}, messages: [{id, role, content, status, sources, citations, model, inputTokens, outputTokens, latencyMs, createdAt}]}`; Markdown: tiêu đề, trợ lý, thời gian, từng tin (Người dùng/Trợ lý) + nguồn được trích dẫn. **Không** kèm trace. 400 `unsupported_format` / `invalid_time_zone`; chỉ chủ hội thoại (khác → 404) |
 | DELETE | `/conversations/{id}` | |
-| POST | `/chat/stream` | `{assistantId, conversationId?, message}` → `text/event-stream` |
+| POST | `/chat/stream` | `{assistantId, conversationId?, message}` → `text/event-stream` · 429 `token_quota_exceeded` (CF-16) trả problem+json **trước** khi mở stream, không tạo hội thoại/tin nhắn |
 | POST | `/messages/{id}/feedback` | `{rating: "UP"\|"DOWN", comment?}` |
 | GET | `/messages/{id}/trace` | CF-34 trace từng bước của câu trả lời `{version, steps: [{name, ms, ...}]}` — chỉ chủ hội thoại; 404 nếu không có (tin cũ/bị dừng) |
 | GET | `/usage/summary?from=&to=&tz=` | CF-15 (OWNER/ADMIN) tổng usage câu trả lời của workspace → `{from, to, timeZone, assistantMessages, inputTokens, outputTokens, costs: [{currency, amount}], unpricedModels: [model]}` — xem **Usage & chi phí** bên dưới |
@@ -64,6 +65,8 @@ Quy ước chung:
 | GET | `/usage/breakdown?by=model\|assistant\|user&limit=20&from=&to=&tz=` | CF-15 top `limit` (1–100) theo tổng token giảm dần → `{by, from, to, timeZone, items: [{key, label, detail, assistantMessages, inputTokens, outputTokens, costs, unpricedModels}]}` · `key` = tên model (`(không rõ)` khi tin không ghi model) / id trợ lý / id người dùng; `label` = tên; `detail` = email (chỉ `by=user`) · 400 `invalid_breakdown` / `invalid_limit` |
 | GET | `/usage/prices` | CF-15 bảng giá của workspace `[{model, inputPerMtok, outputPerMtok, currency, updatedAt}]` (theo tên model) |
 | PUT | `/usage/prices` | CF-15 tạo/cập nhật theo `model` `{model(1–200, trim), inputPerMtok, outputPerMtok, currency?}` → `ModelPrice` · giá 0–1 000 000, ≤ 6 chữ số thập phân; `currency` `[A-Z]{3}` (mặc định `USD`); tối đa 500 dòng/workspace (400 `price_limit_reached`) |
+| GET | `/usage/quota` | CF-16 (OWNER/ADMIN) hạn mức token tháng hiện tại (UTC) → `TokenQuota {period: "YYYY-MM", periodStart, resetsAt, monthlyTokenLimit: number\|null, assistantMessages, inputTokens, outputTokens, usedTokens, remainingTokens: number\|null, exceeded}` — xem **Hạn mức token** bên dưới |
+| PUT | `/usage/quota` | CF-16 `{monthlyTokenLimit: number\|null}` → `TokenQuota` · `null` = bỏ hạn mức; ngoài 1 – 10¹² → 400 `validation_failed` |
 | DELETE | `/usage/prices?model=` | CF-15 → 204 · thiếu `model` → 400 `invalid_model`; chưa có giá → 404. Tên model ở query/body, không ở path (model có thể chứa `/`, vd. `openai/gpt-4o-mini`) |
 
 **Usage & chi phí (CF-15, FR-53)** — chỉ OWNER/ADMIN (MEMBER 403). `from`/`to` = ngày `yyyy-MM-dd`, **bao gồm** cả hai
@@ -75,6 +78,12 @@ Quy ước chung:
 cộng chính xác rồi làm tròn 6 chữ số (HALF_UP), tách theo `currency` (không quy đổi). Model có token mà chưa có giá
 không được tính và nằm trong `unpricedModels`. **Chưa gồm**: token sinh tiêu đề (CF-18), embedding (ingest/nhúng
 lại/câu hỏi), rerank. Token viết lại câu hỏi đã nằm trong usage của câu trả lời.
+
+**Hạn mức token (CF-16, FR-15)** — kỳ = tháng dương lịch **UTC** (`resetsAt` = 00:00 UTC ngày 1 tháng sau; giờ VN là
+07:00). `usedTokens = inputTokens + outputTokens` lấy từ bộ đếm `usage_counters` (cùng phạm vi đếm với dashboard, nhưng
+**không giảm khi xoá hội thoại**). Trước mỗi lượt chat, nếu có hạn mức và `usedTokens ≥ monthlyTokenLimit` ⇒ 429
+`token_quota_exceeded` cho mọi vai trò. Hạn mức **mềm**: lượt đang chạy không bị cắt; lượt cuối và các lượt song song có
+thể làm vượt một chút. `remainingTokens = max(0, limit − used)`; `exceeded = used ≥ limit`.
 
 `AssistantRequest`:
 ```json
