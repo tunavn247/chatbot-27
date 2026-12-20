@@ -5,7 +5,7 @@
 | Thành phần | M0 (hiện tại) | Mục tiêu |
 |---|---|---|
 | Mật khẩu | BCrypt (strength 12) | Argon2id (M2) |
-| Access token | JWT HS256, 15 phút, claim `sub` (user), `wid` (workspace), `role` | RS256 + JWKS (M4) để service khác tự verify |
+| Access token | JWT **RS256** (CF-44), 15 phút, header `kid` = JWK thumbprint, claim `iss`, `sub` (user), `wid` (workspace), `role`; khoá công khai ở `GET /api/v1/auth/jwks` để service khác tự xác minh | mTLS nội bộ (CF-64) |
 | Refresh token | Ngẫu nhiên 256-bit, lưu **SHA-256**, cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`, 30 ngày, **rotation** + phát hiện tái sử dụng (revoke cả family) | + giới hạn thiết bị |
 | Đổi / quên mật khẩu (CF-03) | Đổi mật khẩu cần mật khẩu hiện tại (sai → `400 invalid_current_password`, không phải 401). Đổi hoặc đặt lại ⇒ thu hồi **mọi** refresh token (mọi thiết bị, mọi workspace) + mọi link đặt lại còn mở, gửi email thông báo nếu có SMTP; thiết bị đang đổi nhận phiên mới. Quên mật khẩu: token 256-bit, lưu SHA-256, hết hạn 30 phút (`PASSWORD_RESET_TTL`), dùng một lần, link `/reset-password#token=…` (fragment). `forgot` luôn `202` dù email có tài khoản hay không; email gửi **nền sau commit** nên độ trễ cũng không lộ; mỗi tài khoản tối đa 1 email/phút. Chưa cấu hình SMTP → `503 mail_not_configured` (không phụ thuộc email) | Giới hạn theo email |
 | Lưu token ở web | Access token **chỉ trong bộ nhớ**; reload trang → gọi `/auth/refresh` | — |
@@ -58,6 +58,17 @@
 - Thu hồi tức thì (`revoked_at`, kiểm mỗi request). Chỉ OWNER/ADMIN tạo/thu hồi; ghi `api_key.created/revoked`.
 - Chưa có: hạn dùng tự hết, giới hạn IP nguồn, khoá công khai theo origin cho widget (CF-61).
 
+## Khoá ký JWT (CF-44)
+
+- `JWT_PRIVATE_KEY`: RSA ≥ 2048 bit (script sinh 3072), PKCS#8 hoặc PKCS#1, PEM hoặc base64 DER. Không đặt + 
+  `JWT_EPHEMERAL_KEY_ALLOWED=true` (dev/CI) ⇒ khoá tạm mỗi lần khởi động (token cũ 401 ⇒ client refresh bằng cookie,
+  không bị đăng xuất). `compose.prod.yaml` đặt `false` ⇒ thiếu khoá thì dừng ngay.
+- Decoder chỉ nhận RS256 với khoá trong JWKS của chính mình (theo `kid`): HS256, `alg=none`, khoá lạ ⇒ 401. `iss`,
+  `exp`, `nbf` do validator kiểm.
+- Xoay khoá không gián đoạn: `JWT_PREVIOUS_PUBLIC_KEYS` giữ khoá công khai cũ (xác minh + công bố ở JWKS) cho tới khi
+  access token cũ hết hạn (≥ `JWT_ACCESS_TTL`). Quy trình: `operations/deployment.md`.
+- Nhiều instance phải dùng **cùng** khoá (không dùng khoá tạm khi scale ngang).
+
 ## Service-to-service
 
 - Header `X-Service-Token` so sánh constant-time; `/internal/**` chỉ mở trên mạng `internal` của Compose,
@@ -68,7 +79,7 @@
   Engine lọc `workspace_id` + `knowledge_base_id` khi đọc chunk và xoá point; job purge đối chiếu `workspaceId` với
   platform trước khi xoá. `reembedId` sinh mới mỗi lần chạy — callback của lần đã huỷ/thay thế bị từ chối (409).
 - CF-13: API key của provider dự phòng được giải mã và gửi giống provider chính (chỉ trong `ChatRequest.backupLlm`).
-- M4: mTLS hoặc JWT service ngắn hạn.
+- CF-64 (M4): mTLS nội bộ hoặc JWT service ngắn hạn — JWKS (CF-44) đã sẵn để service khác tự xác minh token người dùng.
 
 ## Tài liệu & prompt injection
 

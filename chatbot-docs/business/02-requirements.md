@@ -69,7 +69,7 @@ Trạng thái: ✅ có trong skeleton M0 · 🟡 một phần · ⏳ chưa làm.
 
 | Mã | Yêu cầu |
 |---|---|
-| NFR-01 **Bảo mật** | OWASP ASVS L2 cơ bản; bcrypt/argon2 cho mật khẩu; JWT ký HS256 (M0) → RS256 + JWKS (M4); service-to-service bằng token nội bộ (M0) → mTLS (M4) |
+| NFR-01 **Bảo mật** | OWASP ASVS L2 cơ bản; bcrypt/argon2 cho mật khẩu; JWT ký RS256 + JWKS (CF-44; HS256 tới M3); service-to-service bằng token nội bộ (M0) → mTLS (M4) |
 | NFR-02 **Cô lập dữ liệu** | Mọi truy vấn Postgres/Qdrant lọc theo `workspace_id`; test bắt buộc cho từng endpoint |
 | NFR-03 **Hiệu năng** | TTFT p95 ≤ 3 s; API CRUD p95 ≤ 200 ms; ingest song song theo worker |
 | NFR-04 **Khả dụng** | Mất Qdrant → rebuild được từ bảng `chunks` (Qdrant không phải nguồn sự thật) |

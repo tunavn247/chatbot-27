@@ -5,7 +5,7 @@ LLM (API key mã hoá AES-256-GCM), knowledge base, tài liệu, trợ lý, hộ
 `knowledge-engine` và lưu câu trả lời.
 
 ## Stack
-Java 25 · Spring Boot 4.2 · Spring Modulith 2.2 · Spring Security (JWT HS256 + refresh token rotation) ·
+Java 25 · Spring Boot 4.2 · Spring Modulith 2.2 · Spring Security (JWT RS256 + JWKS, refresh token rotation) ·
 Spring Data JPA / Hibernate 7 · Flyway · PostgreSQL 18 · Redis Streams · Jackson 3 · springdoc-openapi 3 ·
 virtual threads · Testcontainers 2
 
@@ -57,7 +57,9 @@ Windows PowerShell: `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
 |---|---|---|
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/platform` / `platform` / — | |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `localhost` / `6379` / — | |
-| `JWT_SECRET` | — (bắt buộc) | ≥ 32 byte |
+| `JWT_PRIVATE_KEY` | — | CF-44: RSA ≥ 2048 bit ký access token RS256 (PKCS#8/PKCS#1, PEM hoặc base64 DER) — `chatbot-infra/scripts/gen-secrets.sh` |
+| `JWT_PREVIOUS_PUBLIC_KEYS` | — | khoá công khai cũ (phân tách bằng dấu phẩy) còn xác minh token khi xoay khoá |
+| `JWT_EPHEMERAL_KEY_ALLOWED` | `false` (`true` ở profile dev, compose dev) | không có `JWT_PRIVATE_KEY` ⇒ khoá tạm; `false` ⇒ dừng khi thiếu khoá |
 | `PLATFORM_ENCRYPTION_KEY` | — (bắt buộc) | đúng 32 byte, base64 — **mất khoá = mất mọi API key đã lưu** |
 | `SERVICE_TOKEN` | — (bắt buộc) | dùng chung với knowledge-engine |
 | `ENGINE_BASE_URL` | `http://localhost:8090` | |

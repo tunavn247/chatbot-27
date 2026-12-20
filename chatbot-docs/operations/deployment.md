@@ -33,7 +33,8 @@ IP private (`trusted_proxies private_ranges`); platform-api lấy IP đầu tiê
 rate limit. Đặt sau Cloudflare/LB khác: thêm dải IP của họ vào `trusted_proxies` của Caddy biên.
 
 ### Checklist trước khi lên production
-- [ ] `./scripts/gen-secrets.sh` sinh `JWT_SECRET`, `PLATFORM_ENCRYPTION_KEY`, `SERVICE_TOKEN`, mật khẩu DB **mới**.
+- [ ] `./scripts/gen-secrets.sh` sinh `JWT_PRIVATE_KEY` (RSA 3072, CF-44), `PLATFORM_ENCRYPTION_KEY`, `SERVICE_TOKEN`,
+  mật khẩu DB **mới**. `compose.prod.yaml` không cho chạy thiếu `JWT_PRIVATE_KEY`.
 - [ ] **Sao lưu `PLATFORM_ENCRYPTION_KEY`** ở nơi an toàn tách khỏi backup DB. Mất khoá = mất mọi API key đã lưu.
 - [ ] `COOKIE_SECURE=true`, phục vụ qua HTTPS (cookie refresh `Secure; SameSite=Strict`) — `compose.prod.yaml` đặt sẵn.
 - [ ] `CORS_ORIGINS` chỉ gồm domain thật (khi web và API cùng origin qua Caddy thì không cần CORS).
@@ -82,6 +83,17 @@ ngay khi nghi lộ khoá:
 
 Tắt việc tự mã hoá lại bằng `PLATFORM_ENCRYPTION_REENCRYPT_ON_STARTUP=false` (giá trị cũ vẫn đọc được miễn còn khoá).
 Khi đã gỡ khoá cũ, backup chụp trước lúc xoay chỉ restore được nếu thêm lại khoá đó vào `PLATFORM_ENCRYPTION_PREVIOUS_KEYS`.
+
+### Xoay khoá ký JWT (CF-44)
+Access token sống `JWT_ACCESS_TTL` (15 phút); refresh token không phụ thuộc khoá ký nên xoay khoá không đăng xuất ai.
+1. `./scripts/jwt-public-key.sh` (đọc `JWT_PRIVATE_KEY` trong `.env`) ⇒ khoá công khai hiện tại.
+2. Đặt giá trị đó vào `JWT_PREVIOUS_PUBLIC_KEYS` (nhiều khoá: phân tách bằng dấu phẩy), thay `JWT_PRIVATE_KEY` bằng khoá
+   mới từ `./scripts/gen-secrets.sh`, `docker compose … up -d platform-api`. `GET /api/v1/auth/jwks` có 2 khoá.
+3. Sau ≥ `JWT_ACCESS_TTL` (+ thời gian cache JWKS 5 phút của bên xác minh), xoá `JWT_PREVIOUS_PUBLIC_KEYS`, khởi động
+   lại. Khoá bị lộ: bỏ bước chờ — token ký bằng khoá cũ bị từ chối ngay, client tự refresh.
+
+Nâng cấp từ bản dùng `JWT_SECRET` (HS256): thêm `JWT_PRIVATE_KEY`, có thể xoá `JWT_SECRET`. Token HS256 đang lưu trong
+trình duyệt nhận 401 một lần rồi được refresh tự động.
 
 ### Lưu tệp trên S3 / R2 / MinIO (CF-22)
 Mặc định tệp gốc nằm ở volume `platform-files`. Để dùng object storage, đặt trong `.env`:

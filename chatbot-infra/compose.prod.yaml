@@ -29,6 +29,8 @@ services:
   platform-api:
     environment:
       COOKIE_SECURE: "true"
+      # CF-44: thiếu JWT_PRIVATE_KEY ⇒ platform-api dừng ngay thay vì dùng khoá tạm.
+      JWT_EPHEMERAL_KEY_ALLOWED: "false"
       APP_PUBLIC_URL: https://${DOMAIN}
 
 volumes:

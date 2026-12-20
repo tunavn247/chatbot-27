@@ -45,7 +45,10 @@ server:
 
 app:
   jwt:
-    secret: ${JWT_SECRET}
+    # CF-44: RSA PKCS#8 (PEM hoặc base64 DER). Trống + JWT_EPHEMERAL_KEY_ALLOWED=true ⇒ khoá tạm (dev/CI).
+    private-key: ${JWT_PRIVATE_KEY:}
+    previous-public-keys: ${JWT_PREVIOUS_PUBLIC_KEYS:}
+    ephemeral-key-allowed: ${JWT_EPHEMERAL_KEY_ALLOWED:false}
     access-ttl: ${JWT_ACCESS_TTL:15m}
     refresh-ttl: ${JWT_REFRESH_TTL:14d}
     refresh-reuse-grace: ${JWT_REFRESH_REUSE_GRACE:10s}

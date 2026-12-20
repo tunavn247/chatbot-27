@@ -48,7 +48,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SpringBootTest(
         properties = {
-            "app.jwt.secret=test-jwt-secret-0123456789abcdef0123456789",
+            "app.jwt.ephemeral-key-allowed=true",
             "app.encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
             "app.service-token=test-service-token",
             "app.cookie-secure=false",
