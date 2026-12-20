@@ -38,6 +38,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -99,6 +100,8 @@ public class ConversationService {
     private final ProviderConnectionService providers;
     private final AppProperties properties;
     private final JsonMapper json;
+    private final List<ChatAdmission> admissions;
+    private final ApplicationEventPublisher events;
 
     public ConversationService(
             ConversationRepository conversations,
@@ -108,7 +111,9 @@ public class ConversationService {
             KnowledgeBaseService knowledgeBases,
             ProviderConnectionService providers,
             AppProperties properties,
-            JsonMapper json) {
+            JsonMapper json,
+            List<ChatAdmission> admissions,
+            ApplicationEventPublisher events) {
         this.conversations = conversations;
         this.messages = messages;
         this.feedback = feedback;
@@ -117,6 +122,8 @@ public class ConversationService {
         this.providers = providers;
         this.properties = properties;
         this.json = json;
+        this.admissions = List.copyOf(admissions);
+        this.events = events;
     }
 
     // ------------------------------------------------------------------ chat
@@ -126,6 +133,8 @@ public class ConversationService {
         UUID ws = user.workspaceId();
         AssistantSnapshot assistant = assistants.snapshot(ws, assistantId);
         String query = text.strip();
+        // CF-16: từ chối trước khi ghi gì (hạn mức token…); trợ lý lạ vẫn ra 404 trước.
+        admissions.forEach(admission -> admission.admit(ws));
 
         Conversation conversation;
         List<HistoryMessage> history;
@@ -223,7 +232,14 @@ public class ConversationService {
                 chat.request().runId()));
         message.attachTrace(outcome.traceJson());
         conversations.findById(chat.conversationId()).ifPresent(Conversation::touch);
+        // CF-16: listener đồng bộ cộng bộ đếm usage trong cùng transaction.
+        events.publishEvent(new AssistantReplySaved(
+                chat.workspaceId(), message.getId(), tokens(outcome.inputTokens()), tokens(outcome.outputTokens())));
         return message.getId();
+    }
+
+    private static long tokens(Integer value) {
+        return value == null || value < 0 ? 0 : value;
     }
 
     /** CF-18: thay tiêu đề mặc định (cắt từ câu hỏi) bằng tiêu đề LLM sinh. */

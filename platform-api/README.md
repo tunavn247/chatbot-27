@@ -21,11 +21,12 @@ virtual threads · Testcontainers 2
 | `knowledge` | knowledge base, tải lên tài liệu, hàng đợi ingestion (Redis Stream sau commit), API nội bộ cho worker |
 | `assistant` | trợ lý: system prompt, model, KB, tham số retrieval/rerank |
 | `conversation` | hội thoại, tin nhắn, feedback, relay chat SSE |
-| `usage` | CF-15: `/api/v1/usage/*` — tổng hợp token & chi phí ước tính (bảng giá model do quản trị viên nhập) |
+| `usage` | CF-15: `/api/v1/usage/*` — tổng hợp token & chi phí ước tính (bảng giá model do quản trị viên nhập); CF-16: hạn mức token / tháng (`/usage/quota`, bộ đếm `usage_counters`) |
 
 Phụ thuộc một chiều: `identity → workspace`; `provider → engine`; `knowledge → provider, engine`;
 `assistant → provider, knowledge`; `conversation → assistant, knowledge, provider, engine`;
-`usage → conversation, assistant, identity`.
+`usage → conversation, assistant, identity`. `conversation` không phụ thuộc ngược: nó định nghĩa SPI `ChatAdmission`
+(chặn trước lượt chat) và event `AssistantReplySaved` (listener đồng bộ, cùng transaction) để `usage` cài đặt/nghe.
 
 ## Chạy local
 

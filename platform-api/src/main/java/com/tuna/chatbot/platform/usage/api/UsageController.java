@@ -1,6 +1,8 @@
 package com.tuna.chatbot.platform.usage.api;
 
 import com.tuna.chatbot.platform.shared.security.CurrentUser;
+import com.tuna.chatbot.platform.usage.TokenQuotaService;
+import com.tuna.chatbot.platform.usage.TokenQuotaService.TokenQuota;
 import com.tuna.chatbot.platform.usage.UsagePeriod;
 import com.tuna.chatbot.platform.usage.UsageService;
 import com.tuna.chatbot.platform.usage.UsageService.Breakdown;
@@ -13,6 +15,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -55,10 +59,29 @@ public class UsageController {
             @Pattern(regexp = "[A-Z]{3}", message = "Mã tiền tệ gồm 3 chữ in hoa (vd. USD, VND)")
             String currency) {}
 
-    private final UsageService usage;
+    /** CF-16: {@code null} = bỏ hạn mức. */
+    public record QuotaRequest(
+            @Min(value = 1, message = "Hạn mức tối thiểu 1 token")
+            @Max(value = TokenQuotaService.MAX_LIMIT, message = "Hạn mức tối đa 1.000.000.000.000 token")
+            Long monthlyTokenLimit) {}
 
-    public UsageController(UsageService usage) {
+    private final UsageService usage;
+    private final TokenQuotaService quotas;
+
+    public UsageController(UsageService usage, TokenQuotaService quotas) {
         this.usage = usage;
+        this.quotas = quotas;
+    }
+
+    /** CF-16: hạn mức token + số đã dùng của tháng hiện tại (UTC). */
+    @GetMapping("/quota")
+    public TokenQuota quota(CurrentUser user) {
+        return quotas.quota(user.workspaceId());
+    }
+
+    @PutMapping("/quota")
+    public TokenQuota putQuota(CurrentUser user, @Valid @RequestBody QuotaRequest request) {
+        return quotas.setLimit(user.workspaceId(), request.monthlyTokenLimit());
     }
 
     @GetMapping("/summary")
