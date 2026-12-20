@@ -28,6 +28,7 @@ export const queryKeys = {
   modelPrices: ['usage', 'prices'] as const,
   tokenQuota: ['usage', 'quota'] as const,
   auditEvents: (category: string, actorId: string) => ['audit-events', category, actorId] as const,
+  apiKeys: ['api-keys'] as const,
 }
 
 export const useCatalog = () =>
