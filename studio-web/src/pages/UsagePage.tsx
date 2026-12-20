@@ -3,6 +3,7 @@ import { AlertTriangle, BarChart3, Info, Pencil, Save, Trash2 } from 'lucide-rea
 import { clsx } from 'clsx'
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { DailyChart, type ChartMetric } from '@/components/usage/DailyChart'
+import { TokenQuotaCard } from '@/components/usage/TokenQuotaCard'
 import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, PageHeader, Select, Spinner } from '@/components/ui'
 import { usageApi } from '@/lib/api/endpoints'
 import type { ModelPrice, UsageDimension, UsageRange } from '@/lib/api/types'
@@ -63,12 +64,14 @@ export function UsagePage() {
         }
       />
 
+      <TokenQuotaCard />
+
       <div className="mb-6 flex gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
         <p>
           Chi phí là <strong>ước tính</strong> theo bảng giá bạn nhập bên dưới (tính trên token của câu trả lời, gồm cả bước
           viết lại câu hỏi). <strong>Chưa tính</strong>: tiêu đề hội thoại tự sinh bằng LLM, embedding khi nạp tài liệu và
-          khi tìm kiếm, rerank. Hội thoại đã xoá không còn trong thống kê. Hoá đơn thực tế xem ở trang của nhà cung cấp.
+          khi tìm kiếm, rerank. Hội thoại đã xoá không còn trong thống kê (nhưng vẫn tính vào hạn mức token). Hoá đơn thực tế xem ở trang của nhà cung cấp.
         </p>
       </div>
 

@@ -29,6 +29,7 @@ import type {
   ProviderTestResult,
   ModelPrice,
   ModelPriceInput,
+  TokenQuota,
   UsageBreakdown,
   UsageDaily,
   UsageDimension,
@@ -157,6 +158,9 @@ export const usageApi = {
   breakdown: (range: UsageRange, by: UsageDimension, limit = 20) =>
     api<UsageBreakdown>(`${V1}/usage/breakdown?${new URLSearchParams({ ...range, by, limit: String(limit) })}`),
   prices: () => api<ModelPrice[]>(`${V1}/usage/prices`),
+  quota: () => api<TokenQuota>(`${V1}/usage/quota`),
+  putQuota: (monthlyTokenLimit: number | null) =>
+    api<TokenQuota>(`${V1}/usage/quota`, { method: 'PUT', body: { monthlyTokenLimit } }),
   putPrice: (input: ModelPriceInput) => api<ModelPrice>(`${V1}/usage/prices`, { method: 'PUT', body: input }),
   deletePrice: (model: string) =>
     api<void>(`${V1}/usage/prices?${new URLSearchParams({ model })}`, { method: 'DELETE' }),

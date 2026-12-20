@@ -425,6 +425,20 @@ export interface ModelPrice {
   updatedAt: string
 }
 
+/** CF-16: hạn mức token tháng hiện tại (UTC). `monthlyTokenLimit`/`remainingTokens` null = không giới hạn. */
+export interface TokenQuota {
+  period: string
+  periodStart: string
+  resetsAt: string
+  monthlyTokenLimit: number | null
+  assistantMessages: number
+  inputTokens: number
+  outputTokens: number
+  usedTokens: number
+  remainingTokens: number | null
+  exceeded: boolean
+}
+
 export interface ModelPriceInput {
   model: string
   inputPerMtok: number

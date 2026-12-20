@@ -141,3 +141,33 @@ export function priceSuggestions(usedModels: string[], prices: ModelPrice[], cat
   }
   return result
 }
+
+// ---------------------------------------------------------------- hạn mức token (CF-16)
+
+export const MAX_TOKEN_LIMIT = 1_000_000_000_000
+
+export const TOKEN_LIMIT_PRESETS = [1_000_000, 5_000_000, 20_000_000]
+
+/** Số nguyên dương ≤ 10¹²; chấp nhận dấu chấm/phẩy/khoảng trắng phân tách hàng nghìn (vd. "5.000.000"). */
+export function parseTokenLimit(text: string): { value: number } | { error: string } {
+  const digits = text.trim().replace(/[.,\s]/g, '')
+  if (!/^\d+$/.test(digits)) return { error: 'Nhập số token nguyên dương (vd. 5.000.000)' }
+  const value = Number(digits)
+  if (value < 1) return { error: 'Tối thiểu 1 token' }
+  if (value > MAX_TOKEN_LIMIT) return { error: 'Tối đa 1.000.000.000.000 token' }
+  return { value }
+}
+
+export type QuotaLevel = 'ok' | 'warning' | 'exceeded'
+
+/** Phần trăm đã dùng (0–100, làm tròn xuống để 99,9 % không hiện thành 100 %). */
+export function quotaPercent(used: number, limit: number): number {
+  if (limit <= 0) return 100
+  return Math.min(100, Math.floor((used / limit) * 100))
+}
+
+/** ≥ 100 % đỏ (lượt chat mới bị chặn), ≥ 80 % vàng. */
+export function quotaLevel(used: number, limit: number): QuotaLevel {
+  if (used >= limit) return 'exceeded'
+  return used >= limit * 0.8 ? 'warning' : 'ok'
+}

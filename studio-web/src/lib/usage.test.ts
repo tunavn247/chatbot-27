@@ -9,6 +9,9 @@ import {
   formatNumber,
   formatShortDate,
   labelIndexes,
+  parseTokenLimit,
+  quotaLevel,
+  quotaPercent,
   localDate,
   niceMax,
   parsePrice,
@@ -104,5 +107,32 @@ describe('prices', () => {
       'unpriced',
       'claude',
     ])
+  })
+})
+
+describe('CF-16 hạn mức token', () => {
+  it('parseTokenLimit chấp nhận dấu phân tách hàng nghìn và kiểm tra giới hạn', () => {
+    expect(parseTokenLimit('5.000.000')).toEqual({ value: 5_000_000 })
+    expect(parseTokenLimit(' 1,000 000 ')).toEqual({ value: 1_000_000 })
+    expect(parseTokenLimit('1000000000000')).toEqual({ value: 1_000_000_000_000 })
+    expect(parseTokenLimit('1000000000001')).toEqual({ error: 'Tối đa 1.000.000.000.000 token' })
+    expect(parseTokenLimit('0')).toEqual({ error: 'Tối thiểu 1 token' })
+    expect('error' in parseTokenLimit('-5')).toBe(true)
+    expect('error' in parseTokenLimit('2.5tr')).toBe(true)
+    expect('error' in parseTokenLimit('')).toBe(true)
+  })
+
+  it('quotaPercent làm tròn xuống và chặn ở 100', () => {
+    expect(quotaPercent(0, 100)).toBe(0)
+    expect(quotaPercent(999, 1000)).toBe(99)
+    expect(quotaPercent(1000, 1000)).toBe(100)
+    expect(quotaPercent(5000, 1000)).toBe(100)
+  })
+
+  it('quotaLevel: vàng từ 80 %, đỏ khi chạm hạn mức', () => {
+    expect(quotaLevel(79, 100)).toBe('ok')
+    expect(quotaLevel(80, 100)).toBe('warning')
+    expect(quotaLevel(99, 100)).toBe('warning')
+    expect(quotaLevel(100, 100)).toBe('exceeded')
   })
 })
