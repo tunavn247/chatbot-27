@@ -21,7 +21,7 @@ Trạng thái: ✅ có trong skeleton M0 · 🟡 một phần · ⏳ chưa làm.
 | FR-12 | Nút "Kiểm tra kết nối" (gọi thử chat hoặc embedding) và "Lấy danh sách model" từ provider | ✅ |
 | FR-13 | Tách provider **chat** và provider **embedding** (DeepSeek/Claude không có embedding API) | ✅ |
 | FR-14 | Fallback provider: lỗi/timeout → tự chuyển sang provider dự phòng của trợ lý | ✅ M2 (CF-13) |
-| FR-15 | Hạn mức chi phí theo workspace / provider (token budget theo tháng) | ⏳ M3 |
+| FR-15 | Hạn mức chi phí theo workspace / provider (token budget theo tháng) | 🟡 M3 (CF-16: hạn mức token theo workspace/tháng; chưa tách theo provider, chưa đếm embedding/tiêu đề) |
 
 ### Knowledge base & tài liệu
 | Mã | Yêu cầu | Trạng thái |
