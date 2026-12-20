@@ -93,7 +93,7 @@ class HybridRetriever:
                 name, query_vector, workspace_id, kb_ids, params.candidate_k, doc_filter
             )
             sparse = await self._store.search_sparse(
-                name, sparse_idx, sparse_val, workspace_id, kb_ids, params.candidate_k, None
+                name, sparse_idx, sparse_val, workspace_id, kb_ids, params.candidate_k, doc_filter
             )
             timings["searchMs"] += (time.perf_counter() - t) * 1000
             rankings.extend([[h.id for h in dense], [h.id for h in sparse]])
