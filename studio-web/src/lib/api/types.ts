@@ -494,3 +494,40 @@ export interface ApiKeyInput {
   name: string
   assistantId: string
 }
+
+/** CF-37: phiên bản system prompt (mới nhất trước) + thử nghiệm A/B. */
+export interface PromptVersion {
+  id: string
+  version: number
+  systemPrompt: string
+  createdAt: string
+  createdBy: string | null
+  current: boolean
+}
+
+export interface PromptExperiment {
+  versionId: string
+  version: number
+  /** % hội thoại mới nhận phiên bản B (1–99). */
+  percent: number
+}
+
+export interface PromptHistory {
+  currentVersionId: string | null
+  experiment: PromptExperiment | null
+  versions: PromptVersion[]
+}
+
+export interface PromptVersionStats {
+  versionId: string
+  version: number
+  current: boolean
+  experiment: boolean
+  replies: number
+  thumbsUp: number
+  thumbsDown: number
+  fallbacks: number
+  failures: number
+  inputTokens: number
+  outputTokens: number
+}

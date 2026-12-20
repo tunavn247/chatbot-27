@@ -53,7 +53,7 @@ kế hoạch test) trước khi code.
 | CF-34 | Trace từng bước chat run + UI xem trace | K P W | M1 | P1 | M | done |
 | CF-35 | Hiệu chỉnh ngưỡng điểm theo model embedding/reranker — công cụ `evals sweep` đã có, còn chạy với model thật | K | M2 | P1 | S | doing |
 | CF-36 | Per-intent routing + query decomposition | K | M3 | P2 | L | todo |
-| CF-37 | Prompt template version + A/B | P K | M3 | P3 | M | todo |
+| CF-37 | Prompt template version + A/B | P K | M3 | P3 | M | done |
 | CF-38 | Semantic cache câu trả lời | K | M4 | P3 | M | todo |
 | CF-39 | Agentic retrieval | K | M5 | P3 | L | todo |
 

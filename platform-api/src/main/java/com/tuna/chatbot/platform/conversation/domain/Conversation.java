@@ -28,6 +28,10 @@ public class Conversation {
     @Column(name = "api_key_id")
     private UUID apiKeyId;
 
+    /** CF-37: phiên bản system prompt gắn lúc tạo (A hoặc B khi thử nghiệm A/B). */
+    @Column(name = "prompt_version_id")
+    private UUID promptVersionId;
+
     @Column(nullable = false)
     private String title;
 
@@ -80,6 +84,14 @@ public class Conversation {
 
     public UUID getApiKeyId() {
         return apiKeyId;
+    }
+
+    public UUID getPromptVersionId() {
+        return promptVersionId;
+    }
+
+    public void pinPromptVersion(UUID promptVersionId) {
+        this.promptVersionId = promptVersionId;
     }
 
     public String getTitle() {

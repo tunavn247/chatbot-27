@@ -43,6 +43,9 @@ const ACTION_LABELS: Record<string, string> = {
   'assistant.created': 'Tạo trợ lý',
   'assistant.updated': 'Sửa trợ lý',
   'assistant.deleted': 'Xoá trợ lý',
+  'assistant.prompt_restored': 'Khôi phục prompt',
+  'assistant.experiment_started': 'Thử nghiệm A/B',
+  'assistant.experiment_ended': 'Kết thúc A/B',
   'api_key.created': 'Tạo khoá API',
   'api_key.revoked': 'Thu hồi khoá API',
   'usage.price_set': 'Đặt giá model',
@@ -134,6 +137,12 @@ export function describeDetails(event: Pick<AuditEvent, 'action' | 'details'>): 
       return `trợ lý ${str(d.assistantName) ?? '?'} · tcb_${str(d.prefix) ?? '?'}…`
     case 'api_key.revoked':
       return `tcb_${str(d.prefix) ?? '?'}…`
+    case 'assistant.prompt_restored':
+      return `v${num(d.fromVersion) ?? '?'} → v${num(d.toVersion) ?? '?'}`
+    case 'assistant.experiment_started':
+      return `A v${num(d.versionA) ?? '?'} · B v${num(d.versionB) ?? '?'} nhận ${num(d.percent) ?? '?'}% hội thoại mới`
+    case 'assistant.experiment_ended':
+      return d.adopted === true ? `chọn B v${num(d.versionB) ?? '?'}` : `giữ A (bỏ v${num(d.versionB) ?? '?'})`
     case 'knowledge_base.embedding_changed': {
       const text = `${str(d.fromModel) ?? '?'} (${num(d.fromDimensions) ?? '?'}) → ${str(d.toModel) ?? '?'} (${num(d.toDimensions) ?? '?'})`
       const docs = num(d.reembedDocuments)

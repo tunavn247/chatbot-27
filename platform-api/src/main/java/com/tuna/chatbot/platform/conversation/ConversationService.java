@@ -3,6 +3,8 @@ package com.tuna.chatbot.platform.conversation;
 import com.tuna.chatbot.platform.assistant.AssistantService;
 import com.tuna.chatbot.platform.assistant.AssistantService.AssistantSnapshot;
 import com.tuna.chatbot.platform.assistant.AssistantService.DocumentFilterSettings;
+import com.tuna.chatbot.platform.assistant.PromptVersionService;
+import com.tuna.chatbot.platform.assistant.PromptVersionService.PromptChoice;
 import com.tuna.chatbot.platform.conversation.domain.Conversation;
 import com.tuna.chatbot.platform.conversation.domain.Message;
 import com.tuna.chatbot.platform.conversation.domain.MessageFeedback;
@@ -83,7 +85,22 @@ public class ConversationService {
 
     /** Kết quả chuẩn bị một lượt chat — đã lưu tin nhắn của user. */
     public record PreparedChat(
-            UUID workspaceId, UUID conversationId, UUID userMessageId, ChatRequest request, boolean newConversation) {}
+            UUID workspaceId,
+            UUID conversationId,
+            UUID userMessageId,
+            ChatRequest request,
+            boolean newConversation,
+            UUID promptVersionId) {
+
+        public PreparedChat(
+                UUID workspaceId,
+                UUID conversationId,
+                UUID userMessageId,
+                ChatRequest request,
+                boolean newConversation) {
+            this(workspaceId, conversationId, userMessageId, request, newConversation, null);
+        }
+    }
 
     /** Kết quả cuối của một lượt chat để lưu tin nhắn trợ lý. */
     public record ChatOutcome(
@@ -123,6 +140,7 @@ public class ConversationService {
     private final JsonMapper json;
     private final List<ChatAdmission> admissions;
     private final ApplicationEventPublisher events;
+    private final PromptVersionService promptVersions;
 
     public ConversationService(
             ConversationRepository conversations,
@@ -134,7 +152,8 @@ public class ConversationService {
             AppProperties properties,
             JsonMapper json,
             List<ChatAdmission> admissions,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            PromptVersionService promptVersions) {
         this.conversations = conversations;
         this.messages = messages;
         this.feedback = feedback;
@@ -145,6 +164,7 @@ public class ConversationService {
         this.json = json;
         this.admissions = List.copyOf(admissions);
         this.events = events;
+        this.promptVersions = promptVersions;
     }
 
     // ------------------------------------------------------------------ chat
@@ -175,6 +195,12 @@ public class ConversationService {
             }
             history = history(conversation.getId());
             conversation.touch();
+        }
+        // CF-37: prompt theo phiên bản (A/B) — hội thoại mới được gán biến thể và giữ nó khi hỏi tiếp.
+        PromptChoice prompt =
+                promptVersions.choose(ws, assistantId, conversation.getPromptVersionId(), conversationId == null);
+        if (prompt != null && conversationId == null) {
+            conversation.pinPromptVersion(prompt.versionId());
         }
         Message userMessage = messages.save(Message.user(conversation.getId(), ws, query));
 
@@ -207,7 +233,7 @@ public class ConversationService {
                 history,
                 new AssistantSpec(
                         assistant.name(),
-                        assistant.systemPrompt(),
+                        prompt == null ? assistant.systemPrompt() : prompt.systemPrompt(),
                         assistant.answerMode(),
                         assistant.fallbackMessage()),
                 new LlmSpec(
@@ -225,7 +251,13 @@ public class ConversationService {
                         rerank,
                         documentFilter(assistant)),
                 backupLlm);
-        return new PreparedChat(ws, conversation.getId(), userMessage.getId(), request, conversationId == null);
+        return new PreparedChat(
+                ws,
+                conversation.getId(),
+                userMessage.getId(),
+                request,
+                conversationId == null,
+                prompt == null ? null : prompt.versionId());
     }
 
     /**
@@ -258,6 +290,7 @@ public class ConversationService {
                 outcome.latencyMs(),
                 chat.request().runId()));
         message.attachTrace(outcome.traceJson());
+        message.attachPromptVersion(chat.promptVersionId());
         conversations.findById(chat.conversationId()).ifPresent(Conversation::touch);
         // CF-16: listener đồng bộ cộng bộ đếm usage trong cùng transaction.
         events.publishEvent(new AssistantReplySaved(

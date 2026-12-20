@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bot, Filter, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Bot, Filter, History, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import { PromptVersionsModal } from '@/components/assistants/PromptVersionsModal'
 import { DocumentFilterFields } from '@/components/knowledge/DocumentFilterFields'
 import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, PageHeader, Select, Spinner, Textarea } from '@/components/ui'
 import { confirmAction } from '@/lib/confirm'
@@ -18,6 +19,7 @@ export function AssistantsPage() {
   const knowledgeBases = useKnowledgeBases()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState<Assistant | 'new' | null>(null)
+  const [versionsOf, setVersionsOf] = useState<Assistant | null>(null)
   const remove = useMutation({
     mutationFn: assistantApi.remove,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.assistants }),
@@ -69,6 +71,9 @@ export function AssistantsPage() {
                     <MessageSquare className="size-4" /> Trò chuyện
                   </Button>
                 </Link>
+                <Button variant="ghost" aria-label="Phiên bản prompt" title="Phiên bản prompt & A/B" onClick={() => setVersionsOf(a)}>
+                  <History className="size-4" />
+                </Button>
                 <Button variant="ghost" aria-label="Sửa" onClick={() => setEditing(a)}>
                   <Pencil className="size-4" />
                 </Button>
@@ -81,6 +86,7 @@ export function AssistantsPage() {
         </div>
       )}
       {editing && <AssistantForm assistant={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+      {versionsOf && <PromptVersionsModal assistant={versionsOf} onClose={() => setVersionsOf(null)} />}
     </div>
   )
 }
@@ -129,6 +135,8 @@ function AssistantForm({ assistant, onClose }: { assistant: Assistant | null; on
     mutationFn: (input: AssistantInput) => (assistant ? assistantApi.update(assistant.id, input) : assistantApi.create(input)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.assistants })
+      // CF-37: đổi prompt ⇒ phiên bản mới.
+      if (assistant) void queryClient.invalidateQueries({ queryKey: queryKeys.promptVersions(assistant.id) })
       onClose()
     },
   })

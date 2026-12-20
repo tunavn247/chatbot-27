@@ -188,6 +188,12 @@ abstract class IntegrationTestSupport {
                         List.of(kb)),
                 201));
         ids.put("assistants", assistant);
+        // CF-37: phiên bản prompt hiện tại của trợ lý (phiên bản 1, tạo cùng trợ lý).
+        ids.put(
+                "prompt-versions",
+                json.readTree(getOk(owner, "/api/v1/assistants/" + assistant + "/prompt-versions"))
+                        .get("currentVersionId")
+                        .asString());
         // CF-60: khoá API mang MARKER trong tên.
         ids.put(
                 "api-keys",

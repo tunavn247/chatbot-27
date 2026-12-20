@@ -43,7 +43,7 @@ Trạng thái: ✅ có trong skeleton M0 · 🟡 một phần · ⏳ chưa làm.
 | FR-31 | Cấu hình retrieval: top_k, ngưỡng điểm, cửa sổ chunk lân cận, reranker (tuỳ chọn) | ✅ |
 | FR-32 | Chế độ trả lời: `strict` (chỉ từ tài liệu, không đủ → fallback) / `balanced` (được dùng kiến thức chung, có cảnh báo) | ✅ |
 | FR-33 | Câu fallback tuỳ chỉnh | ✅ |
-| FR-34 | Prompt template có version, A/B | ⏳ M3 |
+| FR-34 | Prompt template có version, A/B | ✅ |
 
 ### Chat
 | Mã | Yêu cầu | Trạng thái |
