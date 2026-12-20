@@ -72,7 +72,7 @@ kế hoạch test) trước khi code.
 | Mã | Task | Repo | M | P | E | Status |
 |---|---|---|---|---|---|---|
 | CF-50 | OpenTelemetry + log JSON có trace_id — đã kiểm chứng với Jaeger (`compose.observability.yaml`) | P K | M1 | P2 | M | done |
-| CF-51 | CI GitHub Actions cho 3 service + build/push image + E2E compose — workflow đã chuyển lên `.github/workflows/` ở gốc (ADR-0009), chờ chạy lần đầu trên GitHub | P K W I | M1 | P1 | M | doing |
+| CF-51 | CI GitHub Actions cho 3 service + build/push image + E2E compose — `.github/workflows/` ở gốc (ADR-0009); lần đầu xanh 2026-12-20 (PR #1), image `sha-aece84f` của 3 service đã lên GHCR | P K W I | M1 | P1 | M | done |
 | CF-52 | Renovate (một `renovate.json` ở gốc monorepo, ADR-0009; cần cài Renovate GitHub App) | P K W I | M1 | P3 | S | done |
 | CF-53 | Helm chart / Kubernetes | I | M5 | P3 | L | todo |
 | CF-54 | Backup/restore Postgres + tệp + Qdrant (`scripts/backup.sh`, `restore.sh`) — đã diễn tập khôi phục 2026-12-05 | I | M1 | P1 | S | done |
