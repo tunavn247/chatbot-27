@@ -1,0 +1,131 @@
+# platform-api — cấu hình mặc định. Secret KHÔNG có giá trị mặc định (fail-fast).
+# Chạy local: ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev  (xem application-dev.yml)
+spring:
+  application:
+    name: platform-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/platform}
+    username: ${DB_USERNAME:platform}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  servlet:
+    multipart:
+      max-file-size: ${MAX_UPLOAD_SIZE:50MB}
+      max-request-size: ${MAX_UPLOAD_SIZE:50MB}
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+    # KHÔNG nén text/event-stream (nén làm SSE bị đệm)
+    mime-types: application/json,application/problem+json
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-ttl: ${JWT_ACCESS_TTL:15m}
+    refresh-ttl: ${JWT_REFRESH_TTL:14d}
+    refresh-reuse-grace: ${JWT_REFRESH_REUSE_GRACE:10s}
+  encryption-key: ${PLATFORM_ENCRYPTION_KEY}
+  # CF-42: khoá cũ (base64, phân tách bằng dấu phẩy) chỉ để giải mã; khởi động sẽ mã hoá lại bằng khoá đang dùng
+  encryption-previous-keys: ${PLATFORM_ENCRYPTION_PREVIOUS_KEYS:}
+  encryption-reencrypt-on-startup: ${PLATFORM_ENCRYPTION_REENCRYPT_ON_STARTUP:true}
+  service-token: ${SERVICE_TOKEN}
+  engine:
+    base-url: ${ENGINE_BASE_URL:http://localhost:8090}
+    connect-timeout: 5s
+    chat-timeout: ${ENGINE_CHAT_TIMEOUT:60s}
+  storage:
+    type: ${STORAGE_TYPE:local} # local | s3 (CF-22)
+    local-path: ${STORAGE_LOCAL_PATH:./data/files}
+    s3:
+      endpoint: ${S3_ENDPOINT:}
+      region: ${S3_REGION:us-east-1}
+      bucket: ${S3_BUCKET:}
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
+      path-style: ${S3_PATH_STYLE:false}
+      prefix: ${S3_PREFIX:}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  cookie-secure: ${COOKIE_SECURE:true}
+  ingestion-stream: ${INGESTION_STREAM:ingestion:jobs}
+  ingestion-group: ${INGESTION_GROUP:knowledge-engine}   # consumer group của knowledge-engine (đọc lag)
+  # PROCESSING lâu hơn mức này (không worker nào chạm tới) ⇒ coi như job thất lạc, đưa lại hàng đợi (CF-20).
+  # Phải lớn hơn worker_claim_idle_ms × worker_max_deliveries của engine.
+  ingestion-processing-timeout: ${INGESTION_PROCESSING_TIMEOUT:30m}
+  chat-history-messages: ${CHAT_HISTORY_MESSAGES:10}
+  mail:                            # email chỉ gửi khi đặt SPRING_MAIL_HOST (+ _PORT/_USERNAME/_PASSWORD)
+    from: ${MAIL_FROM:no-reply@localhost}
+    public-url: ${APP_PUBLIC_URL:http://localhost:3000}   # studio-web; link = <public-url>/invite|/reset-password#token=…
+  team:                            # CF-01 — mời thành viên
+    invitation-ttl: ${INVITATION_TTL:7d}
+  identity:                        # CF-03 — quên mật khẩu
+    password-reset-ttl: ${PASSWORD_RESET_TTL:30m}
+    password-reset-cooldown: 1m    # tối thiểu giữa 2 email đặt lại cho cùng tài khoản
+  rate-limit:                      # CF-40 — Redis fixed window, dùng chung mọi instance
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    auth:                          # POST /api/v1/auth/login|register|change-password|password/* theo IP (refresh không giới hạn)
+      limit: ${RATE_LIMIT_AUTH:30}
+      window: 1m
+    chat:                          # POST /api/v1/chat/** theo người dùng
+      limit: ${RATE_LIMIT_CHAT:20}
+      window: 1m
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  # CF-50: OpenTelemetry. Trace/log chỉ xuất khi có endpoint — đặt biến chuẩn OTEL_EXPORTER_OTLP_ENDPOINT
+  # (vd. http://jaeger:4318), Boot tự ánh xạ biến OTEL_* sang cấu hình. Không có endpoint → chỉ còn traceId trong log.
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:1.0}
+  otlp:
+    metrics:
+      export:
+        # Mặc định Micrometer đẩy metric tới localhost:4318 mỗi phút → tắt tới khi có collector nhận metric.
+        enabled: ${OTLP_METRICS_ENABLED:false}
+  opentelemetry:
+    resource-attributes:
+      service.namespace: tuna-chatbot
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  packages-to-scan: com.tuna.chatbot.platform
+
+logging:
+  level:
+    root: INFO
+    com.tuna.chatbot: ${LOG_LEVEL:INFO}

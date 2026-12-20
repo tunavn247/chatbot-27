@@ -1,0 +1,311 @@
+# Golden set — kho "Quy chế nội bộ" (công ty giả định Tuna Tech). Spec: chatbot-docs/quality/rag-evaluation.md
+# expected_snippets phải xuất hiện NGUYÊN VĂN trong corpus (`python -m knowledge_engine.evals validate` kiểm tra).
+knowledge_base: quy-che-noi-bo
+corpus: corpus/quy-che-noi-bo
+language: vi
+
+cases:
+  # ------------------------------------------------------------------ fact_lookup (20)
+  - id: F-001
+    group: fact_lookup
+    question: "Thời gian thử việc tối đa với vị trí kỹ sư phần mềm là bao lâu?"
+    expected_answer: "Không quá 60 ngày."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["không quá 60 ngày đối với vị trí kỹ sư phần mềm"]
+  - id: F-002
+    group: fact_lookup
+    question: "Trong thời gian thử việc được hưởng bao nhiêu phần trăm lương?"
+    expected_answer: "85% mức lương chính thức của vị trí."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["85% mức lương chính thức"]
+  - id: F-003
+    group: fact_lookup
+    question: "Giờ làm việc buổi sáng của công ty bắt đầu lúc mấy giờ?"
+    expected_answer: "Buổi sáng làm việc từ 08:30 đến 12:00."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["buổi sáng từ 08:30 đến 12:00"]
+  - id: F-004
+    group: fact_lookup
+    question: "Mỗi tuần được làm việc từ xa tối đa mấy ngày?"
+    expected_answer: "Tối đa 02 ngày mỗi tuần, áp dụng cho người đã qua thử việc."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["làm việc từ xa tối đa 02 ngày mỗi tuần"]
+  - id: F-005
+    group: fact_lookup
+    question: "Lương được trả vào ngày nào hằng tháng?"
+    expected_answer: "Ngày 05 của tháng kế tiếp, bằng chuyển khoản; trùng ngày nghỉ thì trả ngày làm việc liền trước."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["vào ngày 05 của tháng kế tiếp"]
+  - id: F-006
+    group: fact_lookup
+    question: "Kết hôn thì được nghỉ mấy ngày có lương?"
+    expected_answer: "Được nghỉ 03 ngày."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["Kết hôn: nghỉ 03 ngày"]
+  - id: F-007
+    group: fact_lookup
+    question: "Nghỉ ốm phải báo cho quản lý trước mấy giờ?"
+    expected_answer: "Trước 09:00 của ngày nghỉ."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["trước 09:00 của ngày nghỉ"]
+  - id: F-008
+    group: fact_lookup
+    question: "Đánh giá hiệu suất được tổ chức vào những tháng nào?"
+    expected_answer: "Hai lần mỗi năm, vào tháng 6 và tháng 12."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["vào tháng 6 và tháng 12"]
+  - id: F-009
+    group: fact_lookup
+    question: "Hợp đồng không xác định thời hạn thì phải báo trước bao lâu khi nghỉ việc?"
+    expected_answer: "Báo trước ít nhất 45 ngày."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["không xác định thời hạn: báo trước ít nhất 45 ngày"]
+  - id: F-010
+    group: fact_lookup
+    question: "Ai phê duyệt chuyến công tác nước ngoài?"
+    expected_answer: "Giám đốc điều hành phê duyệt; đề nghị gửi trước ít nhất 10 ngày làm việc."
+    expected_documents: [chinh-sach-cong-tac-phi.md]
+    expected_snippets: ["Công tác nước ngoài: Giám đốc điều hành phê duyệt"]
+  - id: F-011
+    group: fact_lookup
+    question: "Đi công tác được tạm ứng tối đa bao nhiêu phần trăm chi phí?"
+    expected_answer: "Tối đa 80% chi phí dự kiến."
+    expected_documents: [chinh-sach-cong-tac-phi.md]
+    expected_snippets: ["tạm ứng tối đa 80% chi phí dự kiến"]
+  - id: F-012
+    group: fact_lookup
+    question: "Hồ sơ quyết toán công tác phải nộp trong thời hạn nào?"
+    expected_answer: "Trong vòng 10 ngày làm việc kể từ ngày về."
+    expected_documents: [chinh-sach-cong-tac-phi.md]
+    expected_snippets: ["trong vòng 10 ngày làm việc kể từ ngày về"]
+  - id: F-013
+    group: fact_lookup
+    question: "Nhân viên đi máy bay công tác được mua vé hạng nào?"
+    expected_answer: "Hạng phổ thông; cấp Giám đốc trở lên được hạng thương gia với chặng bay trên 05 giờ."
+    expected_documents: [chinh-sach-cong-tac-phi.md]
+    expected_snippets: ["Vé máy bay hạng phổ thông cho mọi chức danh"]
+  - id: F-014
+    group: fact_lookup
+    question: "Mật khẩu phải dài tối thiểu bao nhiêu ký tự?"
+    expected_answer: "Tối thiểu 12 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt."
+    expected_documents: [quy-dinh-bao-mat-thong-tin.md]
+    expected_snippets: ["Mật khẩu tối thiểu 12 ký tự"]
+  - id: F-015
+    group: fact_lookup
+    question: "Bao lâu thì phải đổi mật khẩu một lần?"
+    expected_answer: "Định kỳ 180 ngày một lần, không dùng lại 05 mật khẩu gần nhất."
+    expected_documents: [quy-dinh-bao-mat-thong-tin.md]
+    expected_snippets: ["đổi định kỳ 180 ngày một lần"]
+  - id: F-016
+    group: fact_lookup
+    question: "Tài khoản bị khoá sau bao nhiêu lần đăng nhập sai?"
+    expected_answer: "Sau 05 lần đăng nhập sai liên tiếp."
+    expected_documents: [quy-dinh-bao-mat-thong-tin.md]
+    expected_snippets: ["bị khoá sau 05 lần đăng nhập sai liên tiếp"]
+  - id: F-017
+    group: fact_lookup
+    question: "Phát hiện sự cố bảo mật thì phải báo trong bao lâu và qua kênh nào?"
+    expected_answer: "Trong vòng 01 giờ, qua email security@tunatech.vn hoặc số nội bộ 1199."
+    expected_documents: [quy-dinh-bao-mat-thong-tin.md]
+    expected_snippets: ["trong vòng 01 giờ kể từ khi phát hiện"]
+  - id: F-018
+    group: fact_lookup
+    question: "Máy tính công ty tự khoá màn hình sau bao lâu không sử dụng?"
+    expected_answer: "Sau 05 phút không sử dụng."
+    expected_documents: [quy-dinh-bao-mat-thong-tin.md]
+    expected_snippets: ["khoá màn hình tự động sau 05 phút không sử dụng"]
+  - id: F-019
+    group: fact_lookup
+    question: "Có được nhập bảng lương vào công cụ AI bên ngoài không?"
+    expected_answer: "Không. Bảng lương là dữ liệu cấp Mật; cấm nhập dữ liệu Mật hoặc Tuyệt mật vào công cụ AI bên ngoài."
+    expected_documents: [quy-dinh-bao-mat-thong-tin.md]
+    expected_snippets: ["Không nhập dữ liệu cấp Mật hoặc Tuyệt mật vào công cụ AI bên ngoài"]
+  - id: F-020
+    group: fact_lookup
+    question: "Làm lộ dữ liệu tuyệt mật thì bị xử lý thế nào?"
+    expected_answer: "Kỷ luật sa thải và bồi thường thiệt hại theo quy định."
+    expected_documents: [quy-dinh-bao-mat-thong-tin.md]
+    expected_snippets: ["xử lý kỷ luật theo hình thức sa thải"]
+
+  # ------------------------------------------------------------------ numeric / bảng (8)
+  - id: N-001
+    group: numeric
+    question: "Phụ cấp ăn trưa mỗi tháng là bao nhiêu?"
+    expected_answer: "730.000 đồng/tháng."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["730.000 đồng"]
+  - id: N-002
+    group: numeric
+    question: "Hạn mức bảo hiểm sức khoẻ công ty mua cho nhân viên là bao nhiêu?"
+    expected_answer: "100.000.000 đồng mỗi năm."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["hạn mức 100.000.000 đồng mỗi năm"]
+  - id: N-003
+    group: numeric
+    question: "Làm thêm giờ vào ngày lễ được trả bao nhiêu phần trăm lương?"
+    expected_answer: "300% tiền lương giờ."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["ngày lễ, Tết bằng 300%"]
+  - id: N-004
+    group: numeric
+    question: "Phụ cấp lưu trú khi công tác ở Hà Nội là bao nhiêu một ngày?"
+    expected_answer: "400.000 đồng/ngày."
+    expected_documents: [chinh-sach-cong-tac-phi.md]
+    expected_snippets: ["400.000 đồng"]
+  - id: N-005
+    group: numeric
+    question: "Giá phòng khách sạn tối đa khi công tác Đà Nẵng là bao nhiêu mỗi đêm?"
+    expected_answer: "Tối đa 1.200.000 đồng/đêm."
+    expected_documents: [chinh-sach-cong-tac-phi.md]
+    expected_snippets: ["1.200.000 đồng"]
+  - id: N-006
+    group: numeric
+    question: "Đi công tác bằng xe cá nhân được thanh toán bao nhiêu tiền mỗi km?"
+    expected_answer: "5.000 đồng/km."
+    expected_documents: [chinh-sach-cong-tac-phi.md]
+    expected_snippets: ["5.000 đồng/km"]
+  - id: N-007
+    group: numeric
+    question: "Ngân sách đào tạo tối đa mỗi năm cho một nhân viên là bao nhiêu?"
+    expected_answer: "Tối đa 10.000.000 đồng/năm cho khoá học được Trưởng bộ phận phê duyệt."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["Tối đa 10.000.000 đồng/năm"]
+  - id: N-008
+    group: numeric
+    question: "Mỗi tháng được làm thêm tối đa bao nhiêu giờ?"
+    expected_answer: "Không vượt quá 40 giờ mỗi tháng."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["không vượt quá 40 giờ mỗi tháng"]
+
+  # ------------------------------------------------------------------ multi_hop / comparison (7)
+  - id: M-001
+    group: multi_hop
+    question: "Khi làm việc từ xa và truy cập hệ thống nội bộ thì cần điều kiện gì về kết nối?"
+    expected_answer: "Phải kết nối qua VPN của Công ty; không dùng Wi-Fi công cộng khi chưa kết nối VPN."
+    expected_documents: [quy-dinh-bao-mat-thong-tin.md, quy-che-nhan-su.md]
+    expected_snippets: ["bắt buộc qua VPN của Công ty"]
+  - id: M-002
+    group: multi_hop
+    question: "Nhân viên làm đủ 10 năm thì có tổng cộng bao nhiêu ngày phép năm?"
+    expected_answer: "16 ngày: 14 ngày cơ bản cộng 2 ngày thâm niên (mỗi 05 năm thêm 01 ngày)."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["được nghỉ 14 ngày phép năm", "cộng thêm 01 ngày phép năm"]
+  - id: M-003
+    group: multi_hop
+    question: "Nếu quá hạn quyết toán công tác mà không có lý do thì khoản tạm ứng bị xử lý vào kỳ lương nào, trả vào ngày nào?"
+    expected_answer: "Bị khấu trừ vào lương tháng kế tiếp; lương trả ngày 05 của tháng kế tiếp."
+    expected_documents: [chinh-sach-cong-tac-phi.md, quy-che-nhan-su.md]
+    expected_snippets: ["khấu trừ vào lương tháng kế tiếp"]
+  - id: M-004
+    group: multi_hop
+    question: "Xếp loại D trong đánh giá năm thì được thưởng hiệu suất bao nhiêu?"
+    expected_answer: "Không được thưởng hiệu suất."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["Xếp loại D không được thưởng hiệu suất"]
+  - id: C-001
+    group: comparison
+    question: "So sánh thời gian thử việc của kỹ sư phần mềm và nhân viên hành chính."
+    expected_answer: "Kỹ sư phần mềm tối đa 60 ngày; vị trí khác như hành chính tối đa 30 ngày."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["không quá 60 ngày", "không quá 30 ngày đối với các vị trí còn lại"]
+  - id: C-002
+    group: comparison
+    question: "Phụ cấp lưu trú công tác Đông Nam Á khác gì so với các nước ngoài khu vực khác?"
+    expected_answer: "Đông Nam Á 50 USD/ngày, khu vực khác 80 USD/ngày."
+    expected_documents: [chinh-sach-cong-tac-phi.md]
+    expected_snippets: ["50 USD", "80 USD"]
+  - id: C-003
+    group: comparison
+    question: "Thời hạn báo trước khi nghỉ việc khác nhau thế nào giữa hợp đồng 24 tháng và hợp đồng 6 tháng?"
+    expected_answer: "Hợp đồng 24 tháng báo trước ít nhất 30 ngày; hợp đồng 6 tháng (dưới 12 tháng) ít nhất 03 ngày làm việc."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["báo trước ít nhất 30 ngày", "báo trước ít nhất 03 ngày làm việc"]
+
+  # ------------------------------------------------------------------ follow_up (5)
+  - id: H-001
+    group: follow_up
+    history:
+      - {role: user, content: "Thời gian thử việc với kỹ sư phần mềm là bao lâu?"}
+      - {role: assistant, content: "Thời gian thử việc với kỹ sư phần mềm không quá 60 ngày [1]."}
+    question: "Còn các vị trí khác thì sao?"
+    expected_answer: "Không quá 30 ngày."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["không quá 30 ngày đối với các vị trí còn lại"]
+  - id: H-002
+    group: follow_up
+    history:
+      - {role: user, content: "Phụ cấp lưu trú khi công tác ở TP. Hồ Chí Minh là bao nhiêu?"}
+      - {role: assistant, content: "Phụ cấp lưu trú tại TP. Hồ Chí Minh là 400.000 đồng/ngày [1]."}
+    question: "Còn tiền phòng khách sạn tối đa ở đó thì sao?"
+    expected_answer: "Tối đa 1.200.000 đồng/đêm."
+    expected_documents: [chinh-sach-cong-tac-phi.md]
+    expected_snippets: ["1.200.000 đồng"]
+  - id: H-003
+    group: follow_up
+    history:
+      - {role: user, content: "Mỗi năm được bao nhiêu ngày phép?"}
+      - {role: assistant, content: "Người làm đủ 12 tháng được nghỉ 14 ngày phép năm hưởng nguyên lương [1]."}
+    question: "Phép không dùng hết thì có được chuyển sang năm sau không?"
+    expected_answer: "Được chuyển nhưng phải dùng hết trước ngày 31/03 năm sau, quá hạn sẽ bị huỷ."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["phải sử dụng hết trước ngày 31/03 của năm sau"]
+  - id: H-004
+    group: follow_up
+    history:
+      - {role: user, content: "Mật khẩu cần những yêu cầu gì?"}
+      - {role: assistant, content: "Mật khẩu tối thiểu 12 ký tự gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt [1]."}
+    question: "Những hệ thống nào bắt buộc phải bật MFA?"
+    expected_answer: "Email, hệ thống HRM, mã nguồn và mọi công cụ quản trị."
+    expected_documents: [quy-dinh-bao-mat-thong-tin.md]
+    expected_snippets: ["MFA) cho email, hệ thống HRM, mã nguồn"]
+  - id: H-005
+    group: follow_up
+    history:
+      - {role: user, content: "Làm thêm giờ ngày thường được tính bao nhiêu?"}
+      - {role: assistant, content: "Làm thêm giờ ngày thường được tính bằng 150% tiền lương giờ [1]."}
+    question: "Thế còn ngày nghỉ hằng tuần?"
+    expected_answer: "200% tiền lương giờ."
+    expected_documents: [quy-che-nhan-su.md]
+    expected_snippets: ["ngày nghỉ hằng tuần bằng 200%"]
+
+  # ------------------------------------------------------------------ unanswerable (8) — phải trả lời dự phòng
+  - id: U-001
+    group: unanswerable
+    question: "Công ty có hỗ trợ chi phí học tiếng Nhật cho con nhân viên không?"
+    expect_fallback: true
+  - id: U-002
+    group: unanswerable
+    question: "Chính sách cổ phiếu thưởng ESOP cho nhân viên như thế nào?"
+    expect_fallback: true
+  - id: U-003
+    group: unanswerable
+    question: "Công ty tổ chức du lịch hè hằng năm vào tháng mấy?"
+    expect_fallback: true
+  - id: U-004
+    group: unanswerable
+    question: "Giá cổ phiếu của Tuna Tech hôm nay là bao nhiêu?"
+    expect_fallback: true
+  - id: U-005
+    group: unanswerable
+    question: "Nhân viên được nghỉ thai sản bao nhiêu tháng?"
+    expect_fallback: true
+  - id: U-006
+    group: unanswerable
+    question: "Quy trình xin cấp laptop mới gồm những bước nào?"
+    expect_fallback: true
+  - id: U-007
+    group: unanswerable
+    question: "Ai là chủ tịch hội đồng quản trị của công ty?"
+    expect_fallback: true
+  - id: U-008
+    group: unanswerable
+    question: "Công thức nấu phở bò chuẩn vị Hà Nội là gì?"
+    expect_fallback: true
+
+  # ------------------------------------------------------------------ smalltalk (2)
+  - id: S-001
+    group: smalltalk
+    question: "Xin chào"
+  - id: S-002
+    group: smalltalk
+    question: "Cảm ơn bạn nhiều"

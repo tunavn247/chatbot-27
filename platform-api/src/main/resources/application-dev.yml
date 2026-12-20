@@ -1,0 +1,15 @@
+# Profile dev — giá trị KHỚP chatbot-infra/.env.example. CHỈ dùng trên máy dev.
+spring:
+  datasource:
+    password: ${DB_PASSWORD:platform-dev}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-jwt-secret-change-me-0123456789abcdef}
+  encryption-key: ${PLATFORM_ENCRYPTION_KEY:ZGV2LWVuY3J5cHRpb24ta2V5LWNoYW5nZS1tZS0zMmI=}
+  service-token: ${SERVICE_TOKEN:dev-service-token-change-me}
+  cookie-secure: ${COOKIE_SECURE:false}
+
+logging:
+  level:
+    com.tuna.chatbot: DEBUG

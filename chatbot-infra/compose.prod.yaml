@@ -1,0 +1,36 @@
+# CF-55: production một máy chủ — Caddy biên giữ cổng 80/443, cấp chứng chỉ TLS tự động cho DOMAIN.
+#   docker compose -f compose.yaml -f compose.prod.yaml --profile app up -d --build
+# Yêu cầu: DNS của DOMAIN trỏ về máy chủ, cổng 80 + 443 mở (ACME HTTP-01/TLS-ALPN-01), .env có DOMAIN, ACME_EMAIL,
+# COOKIE_SECURE=true. studio-web KHÔNG còn publish cổng 3000 — mọi truy cập đi qua Caddy biên.
+
+services:
+  edge:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    profiles: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?Đặt DOMAIN trong .env (vd. chat.example.com)}
+      ACME_EMAIL: ${ACME_EMAIL:?Đặt ACME_EMAIL trong .env (thông báo hết hạn chứng chỉ)}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # chứng chỉ + khoá ACME — mất volume = xin lại chứng chỉ (giới hạn tần suất của CA)
+      - caddy-config:/config
+    depends_on:
+      - studio-web
+    networks: [edge]
+
+  studio-web:
+    ports: !reset []
+
+  platform-api:
+    environment:
+      COOKIE_SECURE: "true"
+      APP_PUBLIC_URL: https://${DOMAIN}
+
+volumes:
+  caddy-data:
+  caddy-config:

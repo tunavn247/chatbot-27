@@ -1,0 +1,164 @@
+# Tuna Chatbot — local / single-host stack.
+#   docker compose up -d                          → chỉ hạ tầng (postgres, redis, qdrant) cho dev
+#   docker compose --profile app up -d --build    → toàn bộ hệ thống (build từ repo anh em ../)
+name: tuna-chatbot
+
+x-engine-env: &engine-env
+  DATABASE_URL: postgresql+asyncpg://knowledge:${KNOWLEDGE_DB_PASSWORD}@postgres:5432/knowledge
+  QDRANT_URL: http://qdrant:6333
+  REDIS_URL: redis://redis:6379/0
+  PLATFORM_BASE_URL: http://platform-api:8080
+  SERVICE_TOKEN: ${SERVICE_TOKEN}
+  LOG_JSON: "true"
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+services:
+  postgres:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD}
+      KNOWLEDGE_DB_PASSWORD: ${KNOWLEDGE_DB_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18+: mount /var/lib/postgresql (PGDATA nằm trong thư mục con theo major version)
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+
+  redis:
+    image: redis:8.8
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    restart: unless-stopped
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:-}
+    ports:
+      - "${QDRANT_PORT:-6333}:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+
+  # ---------------------------------------------------------------- application (profile: app)
+  platform-api:
+    profiles: [app]
+    build: ../platform-api
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/platform
+      DB_USERNAME: platform
+      DB_PASSWORD: ${PLATFORM_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      JWT_SECRET: ${JWT_SECRET}
+      PLATFORM_ENCRYPTION_KEY: ${PLATFORM_ENCRYPTION_KEY}
+      PLATFORM_ENCRYPTION_PREVIOUS_KEYS: ${PLATFORM_ENCRYPTION_PREVIOUS_KEYS:-}
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+      ENGINE_BASE_URL: http://knowledge-engine-api:8090
+      STORAGE_LOCAL_PATH: /data/files
+      STORAGE_TYPE: ${STORAGE_TYPE:-local}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_PATH_STYLE: ${S3_PATH_STYLE:-false}
+      S3_PREFIX: ${S3_PREFIX:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # CF-01/CF-03: link = <APP_PUBLIC_URL>/invite|/reset-password#token=…; email chỉ gửi khi có SMTP_HOST
+      # (không thì quản trị viên chép link mời; quên mật khẩu trả 503)
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:3000}
+      SPRING_MAIL_HOST: ${SMTP_HOST:-}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SMTP_AUTH:-true}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SMTP_STARTTLS:-true}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@localhost}
+      RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH:-30}
+      RATE_LIMIT_CHAT: ${RATE_LIMIT_CHAT:-20}
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs # CF-50: log JSON (ECS) có traceId/spanId
+    volumes:
+      - platform-files:/data/files
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal, edge]
+
+  knowledge-engine-api:
+    profiles: [app]
+    build: ../knowledge-engine
+    image: tuna-chatbot/knowledge-engine:local
+    restart: unless-stopped
+    command: ["sh", "-c", "alembic upgrade head && uvicorn knowledge_engine.main:app --host 0.0.0.0 --port 8090"]
+    environment: *engine-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      qdrant: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal]
+
+  knowledge-engine-worker:
+    profiles: [app]
+    image: tuna-chatbot/knowledge-engine:local
+    restart: unless-stopped
+    command: ["python", "-m", "knowledge_engine.worker"]
+    environment:
+      <<: *engine-env
+      WORKER_HEARTBEAT_FILE: /tmp/worker.heartbeat
+    # Worker không mở cổng HTTP (HEALTHCHECK của image là cho API) → kiểm tra heartbeat do vòng đọc Redis chạm ≤ 5 s/lần.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/worker.heartbeat') > 60)"]
+      interval: 15s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+    depends_on:
+      knowledge-engine-api: { condition: service_started }
+    networks: [internal]
+
+  studio-web:
+    profiles: [app]
+    build: ../studio-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    depends_on:
+      - platform-api
+    networks: [edge]
+
+networks:
+  internal:
+  edge:
+
+volumes:
+  postgres-data:
+  redis-data:
+  qdrant-data:
+  platform-files:

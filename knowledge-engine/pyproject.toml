@@ -1,0 +1,71 @@
+[project]
+name = "knowledge-engine"
+version = "0.1.0"
+description = "Tuna Chatbot RAG engine: ingestion, hybrid retrieval, multi-provider LLM gateway"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "fastapi>=0.165.1,<1.0",
+  "uvicorn[standard]>=0.55.0,<1.0",
+  "pydantic>=2.14.4,<3.0",
+  "pydantic-settings>=2.16.4,<3.0",
+  "httpx>=0.29.0,<1.0",
+  "anthropic>=2.17.0,<3.0",
+  "qdrant-client>=1.20.0,<2.0",
+  "redis>=8.2.0,<9.0",
+  "sqlalchemy[asyncio]>=2.1.9,<3.0",
+  "asyncpg>=0.32.0,<1.0",
+  "alembic>=1.20.1,<2.0",
+  "structlog>=26.1.0,<27.0",
+  "pypdf>=7.2.0,<8.0",
+  "python-docx>=1.2.0,<2.0",
+  "openpyxl>=3.1.5,<4.0",
+  "selectolax>=1.0.2,<2.0",
+  "pyyaml>=6.0.3,<7.0",
+  "opentelemetry-sdk>=1.46.1,<2",
+  "opentelemetry-exporter-otlp-proto-http>=1.46.1,<2",
+  "opentelemetry-instrumentation-fastapi>=0.67b1",
+  "opentelemetry-instrumentation-httpx>=0.67b1",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2.0,<10.0",
+  "pytest-asyncio>=1.5.0,<2.0",
+  "respx>=0.23.1,<1.0",
+  "ruff>=0.17.6,<1.0",
+  "mypy>=2.4.1,<3.0",
+  "types-pyyaml>=6.0.12.20261122",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/knowledge_engine"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # cho phép ký tự tiếng Việt / dấu "›" trong chuỗi
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["integration: cần Postgres/Qdrant/Redis thật"]
+addopts = "-m 'not integration'"
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src/knowledge_engine"]

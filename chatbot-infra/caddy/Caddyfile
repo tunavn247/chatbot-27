@@ -1,0 +1,22 @@
+# CF-55: Caddy biên cho production — HTTPS tự động (Let's Encrypt/ZeroSSL), HSTS, chuyển tiếp tới studio-web.
+# Header bảo mật (CSP, X-Frame-Options…) đặt ở studio-web/Caddyfile; ở đây chỉ thêm những gì cần HTTPS.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Không nén ở biên: studio-web tự nén file tĩnh; nén /api làm đệm stream SSE.
+	reverse_proxy studio-web:80 {
+		flush_interval -1
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

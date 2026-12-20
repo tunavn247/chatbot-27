@@ -1,0 +1,183 @@
+{
+  "_comment": "Preset nhà cung cấp. Danh sách model chỉ là GỢI Ý — người dùng nhập model bất kỳ hoặc bấm 'Lấy danh sách model'. Thêm preset mới: chỉ sửa file này (ADR-0004).",
+  "presets": [
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "https://api.openai.com/v1",
+      "requiresApiKey": true,
+      "capabilities": ["chat", "embedding"],
+      "chatModels": ["gpt-5", "gpt-5-mini"],
+      "embeddingModels": [
+        {"model": "text-embedding-3-small", "dimensions": 1536},
+        {"model": "text-embedding-3-large", "dimensions": 3072}
+      ],
+      "docsUrl": "https://platform.openai.com/docs"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic Claude",
+      "type": "ANTHROPIC",
+      "baseUrl": "https://api.anthropic.com",
+      "requiresApiKey": true,
+      "capabilities": ["chat"],
+      "chatModels": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
+      "embeddingModels": [],
+      "notes": "Claude không có API embedding — dùng nhà cung cấp khác cho knowledge base.",
+      "docsUrl": "https://docs.claude.com"
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "https://api.deepseek.com/v1",
+      "requiresApiKey": true,
+      "capabilities": ["chat"],
+      "chatModels": ["deepseek-chat", "deepseek-reasoner"],
+      "embeddingModels": [],
+      "docsUrl": "https://api-docs.deepseek.com"
+    },
+    {
+      "id": "gemini",
+      "name": "Google Gemini",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "requiresApiKey": true,
+      "capabilities": ["chat", "embedding"],
+      "chatModels": ["gemini-2.5-pro", "gemini-2.5-flash"],
+      "embeddingModels": [{"model": "gemini-embedding-001", "dimensions": 3072}],
+      "docsUrl": "https://ai.google.dev/gemini-api/docs/openai"
+    },
+    {
+      "id": "groq",
+      "name": "Groq",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "https://api.groq.com/openai/v1",
+      "requiresApiKey": true,
+      "capabilities": ["chat"],
+      "chatModels": ["llama-3.3-70b-versatile"],
+      "embeddingModels": [],
+      "docsUrl": "https://console.groq.com/docs"
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "requiresApiKey": true,
+      "capabilities": ["chat", "embedding"],
+      "chatModels": ["anthropic/claude-sonnet-5-5", "openai/gpt-5", "deepseek/deepseek-chat"],
+      "embeddingModels": [],
+      "docsUrl": "https://openrouter.ai/docs"
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral AI",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "https://api.mistral.ai/v1",
+      "requiresApiKey": true,
+      "capabilities": ["chat", "embedding"],
+      "chatModels": ["mistral-large-latest", "mistral-small-latest"],
+      "embeddingModels": [{"model": "mistral-embed", "dimensions": 1024}],
+      "docsUrl": "https://docs.mistral.ai"
+    },
+    {
+      "id": "xai",
+      "name": "xAI Grok",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "https://api.x.ai/v1",
+      "requiresApiKey": true,
+      "capabilities": ["chat"],
+      "chatModels": ["grok-4"],
+      "embeddingModels": [],
+      "docsUrl": "https://docs.x.ai"
+    },
+    {
+      "id": "qwen",
+      "name": "Alibaba Qwen (DashScope)",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+      "requiresApiKey": true,
+      "capabilities": ["chat", "embedding"],
+      "chatModels": ["qwen-plus", "qwen-max"],
+      "embeddingModels": [{"model": "text-embedding-v3", "dimensions": 1024}],
+      "docsUrl": "https://www.alibabacloud.com/help/en/model-studio"
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama (tự host)",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "http://host.docker.internal:11434/v1",
+      "requiresApiKey": false,
+      "capabilities": ["chat", "embedding"],
+      "chatModels": ["qwen3:8b", "llama3.2"],
+      "embeddingModels": [
+        {"model": "bge-m3", "dimensions": 1024},
+        {"model": "nomic-embed-text", "dimensions": 768}
+      ],
+      "notes": "Chạy ngoài Docker: dùng http://localhost:11434/v1.",
+      "docsUrl": "https://ollama.com"
+    },
+    {
+      "id": "azure-openai",
+      "name": "Azure OpenAI",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "https://<resource>.openai.azure.com/openai/v1",
+      "requiresApiKey": true,
+      "capabilities": ["chat", "embedding"],
+      "chatModels": [],
+      "embeddingModels": [],
+      "notes": "Model = tên deployment. Key gửi qua header api-key.",
+      "docsUrl": "https://learn.microsoft.com/azure/ai-foundry/openai"
+    },
+    {
+      "id": "cohere-rerank",
+      "name": "Cohere Rerank",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "https://api.cohere.com/v2",
+      "requiresApiKey": true,
+      "capabilities": ["rerank"],
+      "chatModels": [],
+      "embeddingModels": [],
+      "rerankModels": ["rerank-v3.5"],
+      "docsUrl": "https://docs.cohere.com/reference/rerank"
+    },
+    {
+      "id": "jina-rerank",
+      "name": "Jina Reranker",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "https://api.jina.ai/v1",
+      "requiresApiKey": true,
+      "capabilities": ["rerank", "embedding"],
+      "chatModels": [],
+      "embeddingModels": [{"model": "jina-embeddings-v3", "dimensions": 1024}],
+      "rerankModels": ["jina-reranker-v2-base-multilingual"],
+      "docsUrl": "https://jina.ai/reranker"
+    },
+    {
+      "id": "custom",
+      "name": "Tuỳ chỉnh (OpenAI-compatible)",
+      "type": "OPENAI_COMPATIBLE",
+      "baseUrl": "",
+      "requiresApiKey": false,
+      "capabilities": ["chat", "embedding", "rerank"],
+      "chatModels": [],
+      "embeddingModels": [],
+      "notes": "vLLM, LM Studio, LiteLLM, TGI… — bất kỳ endpoint /chat/completions + /embeddings.",
+      "docsUrl": null
+    },
+    {
+      "id": "mock",
+      "name": "Mock (offline, dev/test)",
+      "type": "MOCK",
+      "baseUrl": null,
+      "requiresApiKey": false,
+      "capabilities": ["chat", "embedding"],
+      "chatModels": ["mock-chat"],
+      "embeddingModels": [{"model": "mock-embedding", "dimensions": 256}],
+      "notes": "Không gọi mạng: embedding băm + trả lời trích xuất. Dùng để chạy thử end-to-end không cần API key.",
+      "docsUrl": null
+    }
+  ]
+}
