@@ -25,7 +25,7 @@ kế hoạch test) trước khi code.
 | CF-13 | Provider dự phòng cho trợ lý (lỗi / không phản hồi trước token đầu → chuyển, ghi trace `failover`) | P K W | M2 | P2 | M | done |
 | CF-14 | Đổi tên/tìm kiếm (tiêu đề + nội dung)/xuất hội thoại (Markdown, JSON — không kèm trace) | P W | M2 | P3 | M | done |
 | CF-15 | Dashboard usage & chi phí (bảng giá model cấu hình được) — `UsageIntegrationTest`, trang `/usage`; follow-up: sổ cái `usage_events` cho embedding/tiêu đề | P W | M3 | P2 | M | done |
-| CF-16 | Hạn mức token theo workspace/tháng | P | M3 | P2 | M | todo |
+| CF-16 | Hạn mức token theo workspace/tháng — bộ đếm `usage_counters` (V10, không giảm khi xoá hội thoại) + `token_quotas`, chặn 429 `token_quota_exceeded`, thẻ hạn mức ở trang usage; `TokenQuotaIntegrationTest`, `QuotaPeriodTest` | P W | M3 | P2 | M | done |
 | CF-17 | Managed key + billing | P W | M5 | P3 | L | todo |
 | CF-18 | Tiêu đề hội thoại tự sinh bằng LLM | P K | M1 | P3 | S | done |
 
