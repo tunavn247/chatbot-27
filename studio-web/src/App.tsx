@@ -20,6 +20,7 @@ const InvitePage = lazy(() => import('./pages/InvitePage').then((m) => ({ defaul
 const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })))
 const ProvidersPage = lazy(() => import('./pages/ProvidersPage').then((m) => ({ default: m.ProvidersPage })))
 const UsagePage = lazy(() => import('./pages/UsagePage').then((m) => ({ default: m.UsagePage })))
+const AuditPage = lazy(() => import('./pages/AuditPage').then((m) => ({ default: m.AuditPage })))
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { status } = useAuth()
@@ -62,6 +63,7 @@ export function App() {
         <Route path="/providers" element={<RequireAdmin><ProvidersPage /></RequireAdmin>} />
         <Route path="/members" element={<RequireAdmin><MembersPage /></RequireAdmin>} />
         <Route path="/usage" element={<RequireAdmin><UsagePage /></RequireAdmin>} />
+        <Route path="/audit" element={<RequireAdmin><AuditPage /></RequireAdmin>} />
         <Route path="/invite" element={<InvitePage />} />
         <Route path="/account" element={<AccountPage />} />
       </Route>

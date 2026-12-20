@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, Bot, BookOpen, KeyRound, LogOut, MessageSquare, UserCog, Users } from 'lucide-react'
+import { BarChart3, Bot, BookOpen, KeyRound, LogOut, MessageSquare, ScrollText, UserCog, Users } from 'lucide-react'
 import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '@/auth/auth-context'
@@ -16,6 +16,7 @@ const nav = [
   { to: '/providers', label: 'Nhà cung cấp AI', icon: KeyRound, adminOnly: true },
   { to: '/members', label: 'Thành viên', icon: Users, adminOnly: true },
   { to: '/usage', label: 'Sử dụng & chi phí', icon: BarChart3, adminOnly: true },
+  { to: '/audit', label: 'Nhật ký hoạt động', icon: ScrollText, adminOnly: true },
 ]
 
 export function Layout() {
