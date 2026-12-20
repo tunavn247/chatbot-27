@@ -8,11 +8,13 @@ import com.tuna.chatbot.platform.shared.ratelimit.RedisRateLimiter;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -31,6 +33,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -38,6 +41,53 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
 public class SecurityConfig {
+
+    /**
+     * CF-60: {@code /api/public/**} — chỉ khoá API ({@code Bearer tcb_…}), không JWT, không CORS (khoá bí mật chỉ dùng
+     * phía server), không session. Chain này đứng trước chain chính.
+     */
+    @Bean
+    @Order(1)
+    SecurityFilterChain publicApiFilterChain(
+            HttpSecurity http,
+            JsonMapper jsonMapper,
+            RedisRateLimiter rateLimiter,
+            AppProperties properties,
+            ApiKeyAuthenticator apiKeys)
+            throws Exception {
+        var apiKeyFilter = new ApiKeyAuthenticationFilter(apiKeys, (response, detail) -> {
+            try {
+                writeProblem(response, jsonMapper, HttpStatus.UNAUTHORIZED, "invalid_api_key", detail);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
+        http.securityMatcher("/api/public/**")
+                .addFilterBefore(apiKeyFilter, AnonymousAuthenticationFilter.class)
+                .addFilterAfter(
+                        new RateLimitFilter(rateLimiter, properties.rateLimit(), jsonMapper),
+                        ApiKeyAuthenticationFilter.class)
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .requestCache(AbstractHttpConfigurer::disable)
+                .authorizeHttpRequests(auth -> auth.dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+                        .permitAll()
+                        .anyRequest()
+                        .hasRole(ApiKeyAuthenticationFilter.ROLE))
+                .exceptionHandling(e -> e.authenticationEntryPoint((request, response, ex) -> writeProblem(
+                                response,
+                                jsonMapper,
+                                HttpStatus.UNAUTHORIZED,
+                                "invalid_api_key",
+                                "Cần khoá API (Authorization: Bearer tcb_…)"))
+                        .accessDeniedHandler((request, response, ex) -> writeProblem(
+                                response,
+                                jsonMapper,
+                                HttpStatus.FORBIDDEN,
+                                "forbidden",
+                                "Bạn không có quyền thực hiện thao tác này")));
+        return http.build();
+    }
 
     @Bean
     SecurityFilterChain securityFilterChain(

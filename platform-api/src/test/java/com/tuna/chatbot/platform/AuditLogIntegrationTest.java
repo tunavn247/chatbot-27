@@ -76,6 +76,8 @@ class AuditLogIntegrationTest extends IntegrationTestSupport {
             Map.entry("POST /api/v1/assistants", "assistant.created"),
             Map.entry("PUT /api/v1/assistants/{id}", "assistant.updated"),
             Map.entry("DELETE /api/v1/assistants/{id}", "assistant.deleted"),
+            Map.entry("POST /api/v1/api-keys", "api_key.created"),
+            Map.entry("DELETE /api/v1/api-keys/{id}", "api_key.revoked"),
             Map.entry("PUT /api/v1/usage/prices", "usage.price_set"),
             Map.entry("DELETE /api/v1/usage/prices", "usage.price_deleted"),
             Map.entry("PUT /api/v1/usage/quota", "usage.quota_set"),

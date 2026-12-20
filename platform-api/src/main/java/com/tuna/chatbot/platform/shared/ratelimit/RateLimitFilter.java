@@ -39,6 +39,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/api/v1/auth/password/forgot",
             "/api/v1/auth/password/reset");
     private static final String CHAT_PREFIX = "/api/v1/chat/";
+    /** CF-60: chat qua khoá API — cùng ngưỡng với chat, đếm theo khoá. */
+    private static final String PUBLIC_CHAT = "/api/public/v1/chat";
 
     private final RedisRateLimiter limiter;
     private final AppProperties.RateLimit config;
@@ -56,7 +58,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return true;
         }
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        return !(AUTH_PATHS.contains(path) || path.startsWith(CHAT_PREFIX));
+        return !(AUTH_PATHS.contains(path) || path.startsWith(CHAT_PREFIX) || path.equals(PUBLIC_CHAT));
     }
 
     @Override

@@ -21,8 +21,12 @@ public class Conversation {
     @Column(name = "assistant_id", nullable = false)
     private UUID assistantId;
 
-    @Column(name = "user_id", nullable = false)
+    /** Người dùng sở hữu — NULL với hội thoại qua API key (CF-60). Đúng một trong {@code userId}/{@code apiKeyId}. */
+    @Column(name = "user_id")
     private UUID userId;
+
+    @Column(name = "api_key_id")
+    private UUID apiKeyId;
 
     @Column(nullable = false)
     private String title;
@@ -36,10 +40,19 @@ public class Conversation {
     protected Conversation() {}
 
     public Conversation(UUID workspaceId, UUID assistantId, UUID userId, String title) {
+        this(workspaceId, assistantId, userId, null, title);
+    }
+
+    /** CF-60: hội thoại của khoá API — {@code userId} hoặc {@code apiKeyId}, đúng một khác null. */
+    public Conversation(UUID workspaceId, UUID assistantId, UUID userId, UUID apiKeyId, String title) {
+        if ((userId == null) == (apiKeyId == null)) {
+            throw new IllegalArgumentException("Hội thoại thuộc đúng một người dùng hoặc một khoá API");
+        }
         this.id = Ids.newId();
         this.workspaceId = workspaceId;
         this.assistantId = assistantId;
         this.userId = userId;
+        this.apiKeyId = apiKeyId;
         this.title = title;
         this.createdAt = Instant.now();
         this.updatedAt = createdAt;
@@ -63,6 +76,10 @@ public class Conversation {
 
     public UUID getUserId() {
         return userId;
+    }
+
+    public UUID getApiKeyId() {
+        return apiKeyId;
     }
 
     public String getTitle() {
