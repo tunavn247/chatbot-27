@@ -16,6 +16,7 @@ Quy ước chung:
 |---|---|---|
 | POST | `/auth/register` | `{email, password, displayName}` → `AuthResponse` + cookie refresh |
 | POST | `/auth/login` | `{email, password}` → `AuthResponse` + cookie refresh |
+| GET | `/auth/jwks` | CF-44, công khai: JWKS `{keys: [{kty: RSA, alg: RS256, use: sig, kid, n, e}]}` — khoá đang ký + khoá cũ còn xác minh; `Cache-Control: max-age=300, public`. `accessToken` là JWT RS256 có `kid`, `iss = tuna-platform-api` |
 | POST | `/auth/refresh` | cookie → `AuthResponse` (rotation) |
 | POST | `/auth/logout` | revoke refresh token, xoá cookie |
 | POST | `/auth/change-password` | CF-03 (Bearer) `{currentPassword, newPassword(8–128)}` → `AuthResponse` + cookie mới; mọi phiên khác bị thu hồi · `400 invalid_current_password` / `password_unchanged` |
