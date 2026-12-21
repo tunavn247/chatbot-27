@@ -77,6 +77,10 @@ Quy ước chung:
 | GET | `/api-keys` | CF-60 (OWNER/ADMIN) → `[ApiKey]` — khoá còn hiệu lực trước. `ApiKey = {id, name, prefix, assistantId, assistantName, createdAt, lastUsedAt, revokedAt, createdBy: email\|null}` — **không bao giờ** có bí mật |
 | POST | `/api-keys` | CF-60 `{name (1–100), assistantId}` → 201 `{apiKey: ApiKey, secret}` — `secret` (`tcb_<prefix>_<43 ký tự>`) chỉ trả **một lần**. Trợ lý workspace khác → 404; ≥ 50 khoá còn hiệu lực → 400 `api_key_limit_reached` |
 | DELETE | `/api-keys/{id}` | CF-60 thu hồi → 204 (idempotent; khoá dùng ngay bị 401) |
+| GET | `/widgets` | CF-61 (OWNER/ADMIN) → `[ChatWidget]` — widget đang bật trước. `ChatWidget = {id, name, assistantId, assistantName, publicKey, allowedOrigins[], title\|null, welcomeMessage\|null, color, createdAt, createdBy: email\|null, disabledAt}` |
+| POST | `/widgets` | CF-61 `{name (1–100), assistantId, allowedOrigins (1–20 origin `http(s)://host[:port]`, không đường dẫn/wildcard), title? (≤ 100), welcomeMessage? (≤ 500), color? (`#rrggbb`, mặc định `#2563eb`)}` → 201 `ChatWidget`. Origin chuẩn hoá (chữ thường, bỏ cổng mặc định, bỏ trùng). Lỗi 400: `invalid_origin`, `invalid_color`, `invalid_title`, `invalid_welcome_message`, `widget_limit_reached` (≥ 20 widget đang bật); trợ lý workspace khác ⇒ 404 |
+| PUT | `/widgets/{id}` | CF-61 cùng body → `ChatWidget` (khoá công khai giữ nguyên). Widget đã tắt ⇒ 409 `widget_disabled` |
+| DELETE | `/widgets/{id}` | CF-61 tắt → 204 (idempotent, không bật lại được; widget và hội thoại khách được giữ cho usage/nhật ký) |
 | GET | `/audit-events?category=&actorId=&before=&limit=50` | CF-45 (OWNER/ADMIN) nhật ký thao tác quản trị, mới nhất trước → `{items: [AuditEvent], nextCursor: string\|null}` — xem **Nhật ký hoạt động** bên dưới. Không có endpoint sửa/xoá |
 | DELETE | `/usage/prices?model=` | CF-15 → 204 · thiếu `model` → 400 `invalid_model`; chưa có giá → 404. Tên model ở query/body, không ở path (model có thể chứa `/`, vd. `openai/gpt-4o-mini`) |
 
@@ -136,6 +140,26 @@ Xác thực `Authorization: Bearer tcb_…` (khoá tạo ở trang **API & tích
 
 Hội thoại qua khoá thuộc về khoá (`user_id` NULL): không hiện trong `/api/v1/conversations` của ai; dashboard usage theo
 "người dùng" hiện `API · <tên khoá>` (detail `Khoá API`).
+
+## 1c. Widget nhúng website — platform-api `/api/public/v1/widgets/{publicKey}` (CF-61)
+
+`publicKey` = `tcbw_<24 ký tự [a-z0-9]>`, **công khai** (nằm trong HTML). Mọi request phải có header `Origin` thuộc
+`allowedOrigins` của widget: đúng ⇒ `Access-Control-Allow-Origin: <origin>` + `Vary: Origin` (không
+`Allow-Credentials` — widget gọi với `credentials: 'omit'`); thiếu / sai ⇒ 403 `origin_not_allowed` **không** có header
+CORS. Khoá lạ hoặc widget đã tắt ⇒ 404 `widget_not_found`. Preflight `OPTIONS` ⇒ 204 (`GET, POST`;
+`Authorization, Content-Type`; max-age 600). Chain bảo mật riêng (`@Order(0)`): không JWT, không khoá API, stateless.
+
+| Method | Path | Ghi chú |
+|---|---|---|
+| GET | `/config` | `{title, welcomeMessage, color, assistantName}` — `title` trống ⇒ tên trợ lý |
+| POST | `/sessions` | → 201 `{visitorToken}` (`tcbv_<43 base64url>`, chỉ trả một lần; DB giữ SHA-256). Rate limit theo IP (ngưỡng `auth`) |
+| POST | `/chat` | `Authorization: Bearer tcbv_…`, `{message (1–4000), conversationId?}` → `text/event-stream`, **cùng event** với `/api/v1/chat/stream`. Token sai / của widget khác ⇒ 401 `invalid_visitor_token`; hội thoại của khách khác ⇒ 404. Rate limit theo khách (ngưỡng `chat`) và theo widget (`chat` × 20) ⇒ 429 `rate_limited` + `Retry-After` (có CORS để widget đọc được) |
+| GET | `/conversations/{id}/messages` | Bearer token khách → `[{id, role, content, status, sources, citations, createdAt}]` — chỉ hội thoại của chính khách |
+
+Hội thoại của khách thuộc về widget (`user_id` NULL, `widget_id` + `widget_visitor_id`): không hiện ở
+`/api/v1/conversations`; dashboard usage theo "người dùng" hiện `Widget · <tên>` (detail `Widget nhúng web`). Hạn mức
+token workspace (CF-16) áp như chat thường. `widget.js` phục vụ ở `/widget/widget.js` (container `chat-widget`, qua
+Caddy của studio-web).
 
 ## 2. Internal API — platform-api `/internal/v1` (header `X-Service-Token`)
 

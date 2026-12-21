@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, KeySquare, Plus, ShieldAlert, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { WidgetSection } from '@/components/widgets/WidgetSection'
 import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, PageHeader, Select, Spinner } from '@/components/ui'
 import { apiKeyApi, assistantApi } from '@/lib/api/endpoints'
 import type { ApiKey, CreatedApiKey } from '@/lib/api/types'
@@ -110,6 +111,8 @@ export function ApiKeysPage() {
       <Modal open={creating} title="Tạo khoá API" onClose={() => setCreating(false)} wide>
         <CreateKeyForm onClose={() => setCreating(false)} />
       </Modal>
+
+      <WidgetSection />
     </div>
   )
 }

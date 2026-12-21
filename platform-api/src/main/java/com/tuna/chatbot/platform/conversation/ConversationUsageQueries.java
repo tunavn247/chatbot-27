@@ -29,8 +29,11 @@ public class ConversationUsageQueries {
         DAY("to_char((m.created_at AT TIME ZONE :tz)::date, 'YYYY-MM-DD')"),
         /** Id trợ lý (dạng chuỗi). */
         ASSISTANT("c.assistant_id::text"),
-        /** Id người dùng sở hữu hội thoại; hội thoại qua khoá API (CF-60) ⇒ {@code api-key:<id>}. */
-        USER("coalesce(c.user_id::text, 'api-key:' || c.api_key_id::text)");
+        /**
+         * Id người dùng sở hữu hội thoại; hội thoại qua khoá API (CF-60) ⇒ {@code api-key:<id>}; qua widget (CF-61) ⇒
+         * {@code widget:<id widget>} (gộp mọi khách của widget).
+         */
+        USER("coalesce(c.user_id::text, 'api-key:' || c.api_key_id::text, 'widget:' || c.widget_id::text)");
 
         /** Biểu thức SQL cố định (không bao giờ ghép đầu vào người dùng). */
         private final String keyExpression;

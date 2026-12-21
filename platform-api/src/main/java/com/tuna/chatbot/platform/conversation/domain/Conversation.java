@@ -28,6 +28,13 @@ public class Conversation {
     @Column(name = "api_key_id")
     private UUID apiKeyId;
 
+    /** CF-61: hội thoại của khách qua widget nhúng — cả hai cùng có hoặc cùng null. */
+    @Column(name = "widget_id")
+    private UUID widgetId;
+
+    @Column(name = "widget_visitor_id")
+    private UUID widgetVisitorId;
+
     /** CF-37: phiên bản system prompt gắn lúc tạo (A hoặc B khi thử nghiệm A/B). */
     @Column(name = "prompt_version_id")
     private UUID promptVersionId;
@@ -49,14 +56,30 @@ public class Conversation {
 
     /** CF-60: hội thoại của khoá API — {@code userId} hoặc {@code apiKeyId}, đúng một khác null. */
     public Conversation(UUID workspaceId, UUID assistantId, UUID userId, UUID apiKeyId, String title) {
-        if ((userId == null) == (apiKeyId == null)) {
-            throw new IllegalArgumentException("Hội thoại thuộc đúng một người dùng hoặc một khoá API");
+        this(workspaceId, assistantId, userId, apiKeyId, null, null, title);
+    }
+
+    /** CF-61: chủ thể là đúng một trong người dùng / khoá API / khách widget ({@code widgetId} đi cùng khách). */
+    public Conversation(
+            UUID workspaceId,
+            UUID assistantId,
+            UUID userId,
+            UUID apiKeyId,
+            UUID widgetId,
+            UUID widgetVisitorId,
+            String title) {
+        int owners = (userId == null ? 0 : 1) + (apiKeyId == null ? 0 : 1) + (widgetVisitorId == null ? 0 : 1);
+        if (owners != 1 || (widgetId == null) != (widgetVisitorId == null)) {
+            throw new IllegalArgumentException(
+                    "Hội thoại thuộc đúng một người dùng, một khoá API hoặc một khách widget");
         }
         this.id = Ids.newId();
         this.workspaceId = workspaceId;
         this.assistantId = assistantId;
         this.userId = userId;
         this.apiKeyId = apiKeyId;
+        this.widgetId = widgetId;
+        this.widgetVisitorId = widgetVisitorId;
         this.title = title;
         this.createdAt = Instant.now();
         this.updatedAt = createdAt;
@@ -84,6 +107,14 @@ public class Conversation {
 
     public UUID getApiKeyId() {
         return apiKeyId;
+    }
+
+    public UUID getWidgetId() {
+        return widgetId;
+    }
+
+    public UUID getWidgetVisitorId() {
+        return widgetVisitorId;
     }
 
     public UUID getPromptVersionId() {

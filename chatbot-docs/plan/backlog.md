@@ -84,5 +84,5 @@ kế hoạch test) trước khi code.
 | Mã | Task | Repo | M | P | E | Status |
 |---|---|---|---|---|---|---|
 | CF-60 | Public API key — module `apikey` (V12 `api_keys`, SHA-256, một khoá = một trợ lý), `/api/public/v1/{assistant,chat}` (SSE, chain bảo mật riêng, không CORS), trang "API & tích hợp"; `ApiKeyIntegrationTest` | P W | M4 | P2 | M | done |
-| CF-61 | `chat-widget` nhúng web (repo mới) | new | M4 | P2 | L | todo |
+| CF-61 | `chat-widget` nhúng web (thư mục mới) | new | M4 | P2 | L | done |
 | CF-62 | `channel-gateway`: Zalo OA, Messenger, Telegram (repo mới) | new | M5 | P3 | L | todo |

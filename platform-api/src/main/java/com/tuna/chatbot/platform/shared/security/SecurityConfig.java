@@ -36,6 +36,23 @@ import tools.jackson.databind.json.JsonMapper;
 public class SecurityConfig {
 
     /**
+     * CF-61: API widget công khai {@code /api/public/v1/widgets/**}. Khoá công khai, origin và CORS đã được bộ lọc của
+     * module {@code widget} kiểm trước Spring Security; token khách kiểm trong controller. Chain này chỉ tắt JWT, CSRF,
+     * session và CORS mặc định cho đường dẫn đó (đứng trước chain khoá API).
+     */
+    @Bean
+    @Order(0)
+    SecurityFilterChain widgetFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher("/api/public/v1/widgets/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .requestCache(AbstractHttpConfigurer::disable)
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+        return http.build();
+    }
+
+    /**
      * CF-60: {@code /api/public/**} — chỉ khoá API ({@code Bearer tcb_…}), không JWT, không CORS (khoá bí mật chỉ dùng
      * phía server), không session. Chain này đứng trước chain chính.
      */

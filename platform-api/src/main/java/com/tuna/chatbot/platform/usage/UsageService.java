@@ -13,6 +13,7 @@ import com.tuna.chatbot.platform.shared.error.ApiException;
 import com.tuna.chatbot.platform.usage.UsageTally.Price;
 import com.tuna.chatbot.platform.usage.domain.ModelPrice;
 import com.tuna.chatbot.platform.usage.internal.ModelPriceRepository;
+import com.tuna.chatbot.platform.widget.WidgetService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -104,6 +105,7 @@ public class UsageService {
     private final IdentityService identity;
     private final AuditLog audit;
     private final ApiKeyService apiKeys;
+    private final WidgetService widgets;
 
     public UsageService(
             ConversationUsageQueries usage,
@@ -111,13 +113,15 @@ public class UsageService {
             AssistantService assistants,
             IdentityService identity,
             AuditLog audit,
-            ApiKeyService apiKeys) {
+            ApiKeyService apiKeys,
+            WidgetService widgets) {
         this.usage = usage;
         this.prices = prices;
         this.assistants = assistants;
         this.identity = identity;
         this.audit = audit;
         this.apiKeys = apiKeys;
+        this.widgets = widgets;
     }
 
     // ------------------------------------------------------------------ usage
@@ -217,6 +221,7 @@ public class UsageService {
     }
 
     private static final String API_KEY_PREFIX = "api-key:";
+    private static final String WIDGET_PREFIX = "widget:";
 
     /** key → {label, detail}. Id trợ lý/người dùng lấy từ hội thoại của chính workspace. */
     private Function<String, String[]> labeler(UUID workspaceId, Dimension dimension, Set<String> keys) {
@@ -230,7 +235,7 @@ public class UsageService {
             case USER -> {
                 // CF-60: hội thoại qua khoá API có key "api-key:<id>" (xem ConversationUsageQueries.USER).
                 Map<UUID, UserInfo> users = identity.users(keys.stream()
-                        .filter(k -> !k.startsWith(API_KEY_PREFIX))
+                        .filter(k -> !k.startsWith(API_KEY_PREFIX) && !k.startsWith(WIDGET_PREFIX))
                         .map(UUID::fromString)
                         .toList());
                 Map<UUID, String> keyNames = apiKeys.names(
@@ -239,7 +244,18 @@ public class UsageService {
                                 .filter(k -> k.startsWith(API_KEY_PREFIX))
                                 .map(k -> UUID.fromString(k.substring(API_KEY_PREFIX.length())))
                                 .toList());
+                // CF-61: hội thoại của khách widget gộp theo widget ("widget:<id>").
+                Map<UUID, String> widgetNames = widgets.names(
+                        workspaceId,
+                        keys.stream()
+                                .filter(k -> k.startsWith(WIDGET_PREFIX))
+                                .map(k -> UUID.fromString(k.substring(WIDGET_PREFIX.length())))
+                                .toList());
                 yield key -> {
+                    if (key.startsWith(WIDGET_PREFIX)) {
+                        String name = widgetNames.get(UUID.fromString(key.substring(WIDGET_PREFIX.length())));
+                        return new String[] {"Widget · " + (name == null ? "widget đã xoá" : name), "Widget nhúng web"};
+                    }
                     if (key.startsWith(API_KEY_PREFIX)) {
                         String name = keyNames.get(UUID.fromString(key.substring(API_KEY_PREFIX.length())));
                         return new String[] {"API · " + (name == null ? "khoá đã xoá" : name), "Khoá API"};

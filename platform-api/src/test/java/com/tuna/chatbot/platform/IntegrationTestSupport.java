@@ -205,6 +205,20 @@ abstract class IntegrationTestSupport {
                         .get("apiKey")
                         .get("id")
                         .asString());
+        // CF-61: widget nhúng mang MARKER trong tên.
+        ids.put(
+                "widgets",
+                idOf(postJson(
+                        owner,
+                        "/api/v1/widgets",
+                        Map.of(
+                                "name",
+                                MARKER + "-widget",
+                                "assistantId",
+                                assistant,
+                                "allowedOrigins",
+                                List.of("https://owner.example.com")),
+                        201)));
 
         doAnswer(inv -> {
                     Predicate<SseEvent> listener = inv.getArgument(1);

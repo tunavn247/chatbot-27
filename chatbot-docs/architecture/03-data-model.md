@@ -35,6 +35,9 @@ erDiagram
   assistants ||--o{ assistant_prompt_versions : ""
   assistant_prompt_versions ||--o{ conversations : "A/B"
   api_keys ||--o{ conversations : ""
+  assistants ||--o{ chat_widgets : ""
+  chat_widgets ||--o{ widget_visitors : ""
+  widget_visitors ||--o{ conversations : ""
   conversations ||--o{ messages : ""
   messages ||--o| message_feedback : ""
   workspaces ||--o{ model_prices : ""
@@ -92,6 +95,14 @@ thêm `prompt_version_id` (phiên bản đang dùng; `system_prompt` là bản s
 `experiment_percent` (1–99, cùng NULL hoặc cùng có — `ck_assistants_experiment`). `conversations.prompt_version_id` gắn
 lúc tạo hội thoại (A/B: giữ suốt hội thoại) và `messages.prompt_version_id` ghi phiên bản đã sinh câu trả lời (FK `ON
 DELETE SET NULL`; index một phần cho thống kê). Migration backfill phiên bản 1 = prompt hiện tại cho mọi trợ lý.
+
+CF-61 (V14, module `widget`): `chat_widgets` — id, workspace_id + assistant_id (FK CASCADE), name (1–100), public_key
+(`tcbw_[a-z0-9]{24}`, UNIQUE), allowed_origins `TEXT[]` (1–20 origin đã chuẩn hoá), title (≤ 100), welcome_message
+(≤ 500), color (`#[0-9a-f]{6}`), created_by (không FK), created_at, updated_at, disabled_at. `widget_visitors` — id,
+widget_id (FK CASCADE), token_hash (SHA-256 hex, UNIQUE; **không lưu token**), created_at, last_seen_at (ghi tối đa mỗi
+phút). `conversations` thêm `widget_id` + `widget_visitor_id` (FK CASCADE, cùng NULL hoặc cùng có —
+`ck_conversations_widget`); `ck_conversations_owner` thành `num_nonnulls(user_id, api_key_id, widget_visitor_id) = 1`.
+Usage theo "người dùng" nhóm hội thoại của widget thành `widget:<id>`.
 
 ## DB `knowledge` (sở hữu: knowledge-engine, migrate bằng Alembic)
 

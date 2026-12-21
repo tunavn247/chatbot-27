@@ -29,6 +29,7 @@ export const queryKeys = {
   tokenQuota: ['usage', 'quota'] as const,
   auditEvents: (category: string, actorId: string) => ['audit-events', category, actorId] as const,
   apiKeys: ['api-keys'] as const,
+  widgets: ['widgets'] as const,
   promptVersions: (assistantId: string) => ['prompt-versions', assistantId] as const,
   promptVersionStats: (assistantId: string) => ['prompt-versions', assistantId, 'stats'] as const,
 }

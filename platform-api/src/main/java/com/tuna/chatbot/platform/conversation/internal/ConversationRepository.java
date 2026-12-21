@@ -15,6 +15,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
 
     Optional<Conversation> findByIdAndWorkspaceIdAndApiKeyId(UUID id, UUID workspaceId, UUID apiKeyId);
 
+    Optional<Conversation> findByIdAndWorkspaceIdAndWidgetVisitorId(UUID id, UUID workspaceId, UUID widgetVisitorId);
+
     List<Conversation> findByWorkspaceIdAndUserIdOrderByUpdatedAtDesc(UUID workspaceId, UUID userId, Limit limit);
 
     List<Conversation> findByWorkspaceIdAndUserIdAndAssistantIdOrderByUpdatedAtDesc(

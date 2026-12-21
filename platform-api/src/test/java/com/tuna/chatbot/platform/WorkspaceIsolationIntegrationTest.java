@@ -197,6 +197,16 @@ class WorkspaceIsolationIntegrationTest extends IntegrationTestSupport {
                 "PUT /api/v1/assistants/{assistantId}/experiment",
                 json.writeValueAsString(Map.of("versionId", UUID.randomUUID().toString(), "percent", 50)));
         bodies.put("POST /api/v1/assistants/{assistantId}/prompt-versions/{versionId}/restore", NO_BODY);
+        // CF-61: widget của A — tra widget theo workspace trước khi kiểm body ⇒ 404.
+        bodies.put(
+                "PUT /api/v1/widgets/{id}",
+                json.writeValueAsString(Map.of(
+                        "name",
+                        "hijack",
+                        "assistantId",
+                        UUID.randomUUID().toString(),
+                        "allowedOrigins",
+                        List.of("https://evil.example.com"))));
         bodies.put(
                 "PUT /api/v1/provider-connections/{id}",
                 json.writeValueAsString(Map.of("name", "hijack", "preset", "mock", "type", "MOCK")));

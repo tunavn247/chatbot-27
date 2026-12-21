@@ -531,3 +531,28 @@ export interface PromptVersionStats {
   inputTokens: number
   outputTokens: number
 }
+
+/** CF-61: widget chat nhúng web — khoá công khai (không bí mật) + origin được phép. */
+export interface ChatWidget {
+  id: string
+  name: string
+  assistantId: string
+  assistantName: string | null
+  publicKey: string
+  allowedOrigins: string[]
+  title: string | null
+  welcomeMessage: string | null
+  color: string
+  createdAt: string
+  createdBy: string | null
+  disabledAt: string | null
+}
+
+export interface ChatWidgetInput {
+  name: string
+  assistantId: string
+  allowedOrigins: string[]
+  title?: string | null
+  welcomeMessage?: string | null
+  color?: string | null
+}
