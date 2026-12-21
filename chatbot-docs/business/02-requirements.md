@@ -54,7 +54,7 @@ Trạng thái: ✅ có trong skeleton M0 · 🟡 một phần · ⏳ chưa làm.
 | FR-43 | Lưu lịch sử hội thoại, đổi tên/xoá hội thoại | ✅ M2 (CF-14: thêm tìm kiếm, xuất Markdown/JSON) |
 | FR-44 | Đánh giá 👍/👎 + bình luận cho từng câu trả lời | ✅ |
 | FR-45 | Dừng sinh câu trả lời giữa chừng | ✅ M1 (CF-12: huỷ upstream, lưu `CANCELLED`) |
-| FR-46 | Widget nhúng + public API key cho website khác | 🟡 M4 — API key + `/api/public/v1/chat` xong (CF-60); widget nhúng còn CF-61 |
+| FR-46 | Widget nhúng + public API key cho website khác | ✅ M4 — API key + `/api/public/v1/chat` (CF-60); widget nhúng `chat-widget` theo origin (CF-61) |
 | FR-47 | Kênh Zalo OA / Messenger / Telegram | ⏳ M5 |
 
 ### Quan sát & chất lượng

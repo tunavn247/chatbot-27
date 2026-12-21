@@ -28,6 +28,7 @@ Một repo GitHub duy nhất (monorepo, [ADR-0009](adr/0009-monorepo-on-github.m
 | `platform-api/` | Java/Spring Boot — API public, system of record, giữ secret | `ci-platform-api.yml` → image `ghcr.io/<owner>/platform-api` |
 | `knowledge-engine/` | Python/FastAPI — ingest + retrieval + LLM gateway (stateless về secret) | `ci-knowledge-engine.yml` → image `ghcr.io/<owner>/knowledge-engine` |
 | `studio-web/` | React — quản trị + chat | `ci-studio-web.yml` → image `ghcr.io/<owner>/studio-web` |
+| `chat-widget/` | TS — widget chat nhúng website (`widget.js`) | `ci-chat-widget.yml` → image `ghcr.io/<owner>/chat-widget` |
 | `chatbot-infra/` | Docker Compose, env, script vận hành | `e2e.yml` (compose + smoke test, mỗi PR + hằng đêm) |
 | `chatbot-docs/` | Thư mục này | — |
 

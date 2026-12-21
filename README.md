@@ -13,10 +13,13 @@ Mỗi thư mục con là một service/phần riêng với tooling riêng:
 | [`platform-api/`](platform-api/) | API public: tài khoản, workspace, provider key (mã hoá), knowledge base, tài liệu, trợ lý, hội thoại, chat SSE | Java 25 · Spring Boot 4.2 · PostgreSQL 18 | 8080 |
 | [`knowledge-engine/`](knowledge-engine/) | Động cơ RAG: parse → chunk → embed → index, hybrid retrieval, gọi LLM đa nhà cung cấp | Python 3.14 · FastAPI · Qdrant | 8090 |
 | [`studio-web/`](studio-web/) | Giao diện quản trị + chat | React 19 · Vite 8 · TypeScript 6 · Tailwind 4 | 5173 |
+| [`chat-widget/`](chat-widget/) | Widget chat nhúng website (`widget.js`, Shadow DOM) | TypeScript 6 · Vite 8 (IIFE) | — (qua studio-web `/widget/*`) |
 
 ```mermaid
 flowchart LR
   U[Người dùng] --> W[studio-web]
+  V[Khách trên website] -- widget.js --> CW[chat-widget]
+  V -- /api/public/v1/widgets CORS + SSE --> P
   W -- /api/v1 REST + SSE --> P[platform-api]
   P -- /internal/v1 HTTP + SSE --> K[knowledge-engine API]
   P -- XADD ingestion:jobs --> R[(Redis)]
@@ -61,10 +64,11 @@ Bắt đầu đọc tài liệu tại [chatbot-docs/README.md](chatbot-docs/READ
 | knowledge-engine | `uv run pytest` · `uv run ruff check .` · `uv run mypy` · `uv run python -m knowledge_engine.evals validate` |
 | platform-api | `./mvnw verify` (unit + Spring Modulith + integration Testcontainers — cần Docker) |
 | studio-web | `npm run typecheck && npm run lint && npm test && npm run build` |
+| chat-widget | `npm run typecheck && npm run lint && npm test && npm run build` |
 | chatbot-infra | `docker compose --profile app up -d --build && ./scripts/smoke-test.sh` (E2E, provider Mock) |
 
 CI (GitHub Actions, CF-51) nằm ở [`.github/workflows/`](.github/workflows/) thư mục gốc:
-`ci-platform-api.yml`, `ci-knowledge-engine.yml`, `ci-studio-web.yml` chỉ chạy khi thư mục service tương ứng đổi
+`ci-platform-api.yml`, `ci-knowledge-engine.yml`, `ci-studio-web.yml`, `ci-chat-widget.yml` chỉ chạy khi thư mục service tương ứng đổi
 (`paths:`), chạy đúng các lệnh trên rồi build image (push `ghcr.io/<owner>/<service>` khi vào `main`); `e2e.yml` dựng
 compose từ `chatbot-infra/` và chạy smoke test (mỗi push vào `main`, mỗi PR + hằng đêm). Renovate (CF-52) dùng một
 [`renovate.json`](renovate.json) ở gốc.

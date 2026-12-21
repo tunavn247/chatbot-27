@@ -56,7 +56,22 @@
 - Chain Spring Security riêng (`@Order(1)`, `securityMatcher("/api/public/**")`): không JWT, không CORS, stateless. Rate
   limit theo khoá; hạn mức token workspace vẫn áp.
 - Thu hồi tức thì (`revoked_at`, kiểm mỗi request). Chỉ OWNER/ADMIN tạo/thu hồi; ghi `api_key.created/revoked`.
-- Chưa có: hạn dùng tự hết, giới hạn IP nguồn, khoá công khai theo origin cho widget (CF-61).
+- Chưa có: hạn dùng tự hết, giới hạn IP nguồn.
+
+## Widget nhúng website (CF-61)
+
+- Khoá widget `tcbw_…` **công khai** (nằm trong HTML) — không phải bí mật, chỉ định danh widget. Quyền chỉ gồm: đọc cấu
+  hình hiển thị, tạo phiên khách, chat với đúng một trợ lý, đọc hội thoại của chính khách.
+- Danh sách origin (1–20, `scheme://host[:port]` chuẩn hoá, không wildcard) kiểm trong filter chạy **trước** Spring
+  Security: sai / thiếu `Origin` ⇒ 403 không có header CORS, nên trình duyệt ở trang lạ không đọc được gì. Client ngoài
+  trình duyệt vẫn giả được `Origin` (giống mọi widget công khai) ⇒ chặn lạm dụng bằng rate limit theo khách, theo
+  widget, tạo phiên theo IP, cộng hạn mức token workspace; lộ / bị lạm dụng thì tắt widget (tức thì) và tạo widget mới.
+- Token khách `tcbv_…` 256 bit, DB chỉ giữ SHA-256; chỉ dùng được với widget đã cấp nó, không dùng được ở `/api/v1` hay
+  `/api/public/v1/chat`. Không cookie (`credentials: 'omit'`, không `Allow-Credentials`) ⇒ không CSRF.
+- `widget.js` chạy trong trang của khách hàng: UI trong Shadow DOM, câu trả lời dựng bằng DOM API (`textContent`,
+  eslint cấm `innerHTML`), link chỉ `http(s)` với `rel="noopener noreferrer"`. Trang nhúng có CSP thì cần cho phép
+  `script-src` và `connect-src` tới origin Studio.
+- Quản trị widget: OWNER/ADMIN, cô lập workspace, nhật ký `widget.created/updated/disabled` (chỉ tên trường, origin).
 
 ## Khoá ký JWT (CF-44)
 
