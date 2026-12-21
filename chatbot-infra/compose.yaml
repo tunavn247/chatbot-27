@@ -154,6 +154,14 @@ services:
       - "${WEB_PORT:-3000}:80"
     depends_on:
       - platform-api
+      - chat-widget
+    networks: [edge]
+
+  # CF-61: widget.js nhúng web — studio-web chuyển /widget/* tới đây (không publish cổng).
+  chat-widget:
+    profiles: [app]
+    build: ../chat-widget
+    restart: unless-stopped
     networks: [edge]
 
 networks:

@@ -113,4 +113,21 @@ CONV="$(json "d['conversationId']" <<<"$DONE")"
 api GET "/api/v1/conversations/$CONV/messages"
 [[ "$STATUS" == 200 && "$(json "len(d)" <<<"$BODY")" == 2 ]] || fail "messages: $STATUS $BODY"
 
+step "Widget nhúng web (CF-61)"
+WIDGET_ORIGIN="https://smoke.example.com"
+api POST /api/v1/widgets "{\"name\":\"Smoke widget\",\"assistantId\":\"$ASSISTANT\",\"allowedOrigins\":[\"$WIDGET_ORIGIN\"]}"
+[[ "$STATUS" == 201 ]] || fail "widget HTTP $STATUS: $BODY"
+WKEY="$(json "d['publicKey']" <<<"$BODY")"
+code="$(curl -s -o "$WORK/widget.js" -w '%{http_code}' "$BASE/widget/widget.js")"
+[[ "$code" == 200 && -s "$WORK/widget.js" ]] || fail "widget.js HTTP $code"
+code="$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: https://evil.example.com' "$BASE/api/public/v1/widgets/$WKEY/config")"
+[[ "$code" == 403 ]] || fail "origin lạ phải bị chặn (403), nhận $code"
+VISITOR="$(curl -sS -X POST -H "Origin: $WIDGET_ORIGIN" "$BASE/api/public/v1/widgets/$WKEY/sessions" | json "d['visitorToken']")"
+printf '%s' '{"message":"Thời gian thử việc tối đa là bao lâu?"}' |
+  curl -sS -N --max-time 60 -H "Origin: $WIDGET_ORIGIN" -H "Authorization: Bearer $VISITOR" \
+    -H 'Content-Type: application/json' -H 'Accept: text/event-stream' --data-binary @- \
+    "$BASE/api/public/v1/widgets/$WKEY/chat" >"$WORK/widget-sse.txt"
+grep -qE '^event: ?done' "$WORK/widget-sse.txt" || fail "widget chat không có event done: $(cat "$WORK/widget-sse.txt")"
+echo "  widget.js $(wc -c <"$WORK/widget.js") byte · origin lạ 403 · chat khách OK"
+
 printf '\n✓ Smoke test thành công\n'
