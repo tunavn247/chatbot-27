@@ -20,6 +20,17 @@ describe('CF-45 nhật ký', () => {
     expect(describeDetails({ action: 'provider.updated', details: { changed: [], apiKeyChanged: false } })).toBe('')
   })
 
+  it('widget nhúng (CF-61)', () => {
+    expect(actionLabel('widget.disabled')).toBe('Tắt widget')
+    expect(actionTone('widget.disabled')).toBe('red')
+    expect(describeDetails({ action: 'widget.created', details: { origins: ['https://a.vn', 'https://b.vn'] } })).toBe(
+      'nhúng ở https://a.vn, https://b.vn',
+    )
+    expect(describeDetails({ action: 'widget.updated', details: { changed: ['allowedOrigins', 'color'] } })).toBe(
+      'đổi origin được phép, màu',
+    )
+  })
+
   it('phiên bản prompt và thử nghiệm A/B (CF-37)', () => {
     expect(actionLabel('assistant.experiment_started')).toBe('Thử nghiệm A/B')
     expect(describeDetails({ action: 'assistant.prompt_restored', details: { fromVersion: 3, toVersion: 1 } })).toBe('v3 → v1')

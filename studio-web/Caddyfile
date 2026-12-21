@@ -27,6 +27,11 @@
 		}
 	}
 
+	# CF-61: widget nhúng web (widget.js) do container chat-widget phục vụ — cùng origin với /api.
+	handle /widget/* {
+		reverse_proxy {$CHAT_WIDGET_UPSTREAM:chat-widget:80}
+	}
+
 	# Chỉ nén file tĩnh — KHÔNG nén /api (nén làm đệm stream SSE).
 	handle /assets/* {
 		encode zstd gzip

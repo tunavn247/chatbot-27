@@ -41,6 +41,8 @@ import type {
   UsageRange,
   UsageSummary,
   PromptHistory,
+  ChatWidget,
+  ChatWidgetInput,
   PromptVersionStats,
 } from './types'
 
@@ -128,6 +130,14 @@ export const assistantApi = {
   create: (input: AssistantInput) => api<Assistant>(`${V1}/assistants`, { body: input }),
   update: (id: string, input: AssistantInput) => api<Assistant>(`${V1}/assistants/${id}`, { method: 'PUT', body: input }),
   remove: (id: string) => api<void>(`${V1}/assistants/${id}`, { method: 'DELETE' }),
+}
+
+/** CF-61: widget chat nhúng web. */
+export const widgetApi = {
+  list: () => api<ChatWidget[]>(`${V1}/widgets`),
+  create: (input: ChatWidgetInput) => api<ChatWidget>(`${V1}/widgets`, { body: input }),
+  update: (id: string, input: ChatWidgetInput) => api<ChatWidget>(`${V1}/widgets/${id}`, { method: 'PUT', body: input }),
+  disable: (id: string) => api<void>(`${V1}/widgets/${id}`, { method: 'DELETE' }),
 }
 
 /** CF-37: lịch sử system prompt + thử nghiệm A/B. */

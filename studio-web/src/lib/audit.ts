@@ -8,6 +8,7 @@ export const AUDIT_CATEGORIES: { key: string; label: string }[] = [
   { key: 'document', label: 'Tài liệu' },
   { key: 'assistant', label: 'Trợ lý' },
   { key: 'api_key', label: 'Khoá API' },
+  { key: 'widget', label: 'Widget nhúng' },
   { key: 'member', label: 'Thành viên' },
   { key: 'invitation', label: 'Lời mời' },
   { key: 'usage', label: 'Bảng giá & hạn mức' },
@@ -48,6 +49,9 @@ const ACTION_LABELS: Record<string, string> = {
   'assistant.experiment_ended': 'Kết thúc A/B',
   'api_key.created': 'Tạo khoá API',
   'api_key.revoked': 'Thu hồi khoá API',
+  'widget.created': 'Tạo widget',
+  'widget.updated': 'Sửa widget',
+  'widget.disabled': 'Tắt widget',
   'usage.price_set': 'Đặt giá model',
   'usage.price_deleted': 'Xoá giá model',
   'usage.quota_set': 'Đổi hạn mức token',
@@ -62,7 +66,7 @@ export type ActionTone = 'red' | 'green' | 'gray'
 
 export function actionTone(action: string): ActionTone {
   const verb = action.split('.')[1] ?? ''
-  if (verb === 'deleted' || verb === 'removed' || verb === 'revoked') return 'red'
+  if (verb === 'deleted' || verb === 'removed' || verb === 'revoked' || verb === 'disabled') return 'red'
   if (verb === 'created' || verb === 'uploaded' || verb === 'accepted') return 'green'
   return 'gray'
 }
@@ -93,6 +97,11 @@ const FIELD_LABELS: Record<string, string> = {
   defaultChatModel: 'model chat mặc định',
   defaultEmbeddingModel: 'model embedding mặc định',
   extraHeaders: 'header bổ sung',
+  assistantId: 'trợ lý',
+  allowedOrigins: 'origin được phép',
+  title: 'tiêu đề',
+  welcomeMessage: 'lời chào',
+  color: 'màu',
 }
 
 const ROLE_LABELS: Record<string, string> = { OWNER: 'Chủ sở hữu', ADMIN: 'Quản trị viên', MEMBER: 'Thành viên' }
@@ -137,6 +146,10 @@ export function describeDetails(event: Pick<AuditEvent, 'action' | 'details'>): 
       return `trợ lý ${str(d.assistantName) ?? '?'} · tcb_${str(d.prefix) ?? '?'}…`
     case 'api_key.revoked':
       return `tcb_${str(d.prefix) ?? '?'}…`
+    case 'widget.created': {
+      const origins = Array.isArray(d.origins) ? d.origins.filter((o): o is string => typeof o === 'string') : []
+      return origins.length > 0 ? `nhúng ở ${origins.join(', ')}` : ''
+    }
     case 'assistant.prompt_restored':
       return `v${num(d.fromVersion) ?? '?'} → v${num(d.toVersion) ?? '?'}`
     case 'assistant.experiment_started':
