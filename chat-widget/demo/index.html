@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trang thử widget chat</title>
+    <style>
+      body { font-family: Georgia, serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #222; }
+      /* CSS "hung hăng" của trang chủ — widget trong Shadow DOM không được bị ảnh hưởng. */
+      button, textarea, p { font-size: 30px !important; color: red !important; }
+    </style>
+  </head>
+  <body>
+    <h1>Trang thử widget chat (CF-61)</h1>
+    <p>Mở trang này từ một origin có trong danh sách của widget, ví dụ <code>http://localhost:8089</code>:</p>
+    <pre>python -m http.server 8089 --directory chat-widget/demo</pre>
+    <p>Thay <code>tcbw_…</code> bằng khoá công khai lấy ở Studio → API &amp; tích hợp → Widget nhúng.</p>
+    <script src="http://localhost:3000/widget/widget.js" data-widget-key="tcbw_xxxxxxxxxxxxxxxxxxxxxxxx" async></script>
+  </body>
+</html>

@@ -1,0 +1,26 @@
+# chat-widget — chỉ phục vụ /widget/widget.js. studio-web chuyển /widget/* tới đây (cùng origin với API).
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	header {
+		X-Content-Type-Options nosniff
+		# Nhúng từ website khác bằng <script>: cho phép tải chéo origin kể cả khi trang dùng COEP.
+		Cross-Origin-Resource-Policy cross-origin
+		# Tên tệp không có hash ⇒ cache ngắn để bản mới đến nhanh.
+		Cache-Control "public, max-age=300"
+		-Server
+	}
+
+	handle /widget/* {
+		encode zstd gzip
+		root * /srv
+		file_server
+	}
+
+	handle {
+		respond 404
+	}
+}
