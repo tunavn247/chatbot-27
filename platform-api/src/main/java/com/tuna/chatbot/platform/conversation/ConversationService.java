@@ -66,20 +66,26 @@ public class ConversationService {
      * CF-60: ai đang chat — người dùng (JWT) hoặc khoá API, đúng một trong {@code userId}/{@code apiKeyId}. Hội thoại
      * chỉ mở lại được bởi đúng chủ của nó.
      */
-    public record ChatCaller(UUID workspaceId, UUID userId, UUID apiKeyId) {
+    public record ChatCaller(UUID workspaceId, UUID userId, UUID apiKeyId, UUID widgetId, UUID widgetVisitorId) {
 
         public ChatCaller {
-            if (workspaceId == null || (userId == null) == (apiKeyId == null)) {
+            int owners = (userId == null ? 0 : 1) + (apiKeyId == null ? 0 : 1) + (widgetVisitorId == null ? 0 : 1);
+            if (workspaceId == null || owners != 1 || (widgetId == null) != (widgetVisitorId == null)) {
                 throw new IllegalArgumentException("ChatCaller cần workspace và đúng một chủ thể");
             }
         }
 
         public static ChatCaller of(CurrentUser user) {
-            return new ChatCaller(user.workspaceId(), user.userId(), null);
+            return new ChatCaller(user.workspaceId(), user.userId(), null, null, null);
         }
 
         public static ChatCaller apiKey(UUID workspaceId, UUID apiKeyId) {
-            return new ChatCaller(workspaceId, null, apiKeyId);
+            return new ChatCaller(workspaceId, null, apiKeyId, null, null);
+        }
+
+        /** CF-61: khách ẩn danh của widget nhúng. */
+        public static ChatCaller widgetVisitor(UUID workspaceId, UUID widgetId, UUID visitorId) {
+            return new ChatCaller(workspaceId, null, null, widgetId, visitorId);
         }
     }
 
@@ -185,8 +191,14 @@ public class ConversationService {
         Conversation conversation;
         List<HistoryMessage> history;
         if (conversationId == null) {
-            conversation = conversations.save(
-                    new Conversation(ws, assistantId, caller.userId(), caller.apiKeyId(), title(query)));
+            conversation = conversations.save(new Conversation(
+                    ws,
+                    assistantId,
+                    caller.userId(),
+                    caller.apiKeyId(),
+                    caller.widgetId(),
+                    caller.widgetVisitorId(),
+                    title(query)));
             history = List.of();
         } else {
             conversation = requireConversation(caller, conversationId);
@@ -355,6 +367,18 @@ public class ConversationService {
                 conversation.getUpdatedAt());
     }
 
+    /** CF-61: tin nhắn của hội thoại khách widget (khôi phục khung chat) — không có đánh giá. */
+    @Transactional(readOnly = true)
+    public List<MessageView> visitorMessages(ChatCaller caller, UUID conversationId) {
+        if (caller.widgetVisitorId() == null) {
+            throw new IllegalArgumentException("Chỉ dành cho khách widget");
+        }
+        Conversation conversation = requireConversation(caller, conversationId);
+        return messages.findByConversationIdOrderByCreatedAtAsc(conversation.getId()).stream()
+                .map(m -> toView(m, null))
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public List<MessageView> messages(CurrentUser user, UUID conversationId) {
         Conversation conversation = requireConversation(user, conversationId);
@@ -409,9 +433,13 @@ public class ConversationService {
     }
 
     private Conversation requireConversation(ChatCaller caller, UUID id) {
+        UUID ws = caller.workspaceId();
         return (caller.userId() != null
-                        ? conversations.findByIdAndWorkspaceIdAndUserId(id, caller.workspaceId(), caller.userId())
-                        : conversations.findByIdAndWorkspaceIdAndApiKeyId(id, caller.workspaceId(), caller.apiKeyId()))
+                        ? conversations.findByIdAndWorkspaceIdAndUserId(id, ws, caller.userId())
+                        : caller.apiKeyId() != null
+                                ? conversations.findByIdAndWorkspaceIdAndApiKeyId(id, ws, caller.apiKeyId())
+                                : conversations.findByIdAndWorkspaceIdAndWidgetVisitorId(
+                                        id, ws, caller.widgetVisitorId()))
                 .orElseThrow(() -> ApiException.notFound("hội thoại"));
     }
 
